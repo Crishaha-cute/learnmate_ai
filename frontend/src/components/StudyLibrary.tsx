@@ -1,3 +1,4 @@
+import { ActionIcon } from "./ActionIcon";
 import { useEffect, useState, type FormEvent } from "react";
 import { Download, Pencil, Trash2 } from "lucide-react";
 import { Modal } from "./Modal";
@@ -44,16 +45,16 @@ export function MaterialEditor({ initialType = "note", material, subjects, onClo
   };
   const form = <form className="standard-form" onSubmit={save} aria-busy={busy}>
     <fieldset className="library-fields" disabled={busy}>
-      {!material && <label>Material type<select value={type} onChange={event => { setType(event.target.value as MaterialType); setFile(null); setError(""); }}><option value="note">Manual note</option><option value="pdf">PDF document</option><option value="txt">TXT document</option></select></label>}
+      {!material && <label>Type<select value={type} onChange={event => { setType(event.target.value as MaterialType); setFile(null); setError(""); }}><option value="note">Note</option><option value="pdf">PDF</option><option value="txt">TXT</option></select></label>}
       <label>Title<input required maxLength={200} value={title} onChange={event => setTitle(event.target.value)} /></label>
       <label>Subject<select value={subject} onChange={event => setSubject(event.target.value)}><option value="">No subject</option>{subjects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      {type === "note" ? <label>Notes<textarea required maxLength={100000} rows={7} value={content} onChange={event => setContent(event.target.value)} /></label> : !material && <label>Document (maximum 10 MB)<input key={type} required type="file" accept={type === "pdf" ? ".pdf,application/pdf" : ".txt,text/plain"} onChange={event => setFile(event.target.files?.[0] ?? null)} /><small>{type === "txt" ? "Non-empty UTF-8 plain text, up to 1 MB of text." : "Text PDFs are extracted. Scanned pages need OCR, which is not available yet."}</small></label>}
+      {type === "note" ? <label>Notes<textarea required maxLength={100000} rows={7} value={content} onChange={event => setContent(event.target.value)} /></label> : !material && <label>Document (maximum 10 MB)<input key={type} required type="file" accept={type === "pdf" ? ".pdf,application/pdf" : ".txt,text/plain"} onChange={event => setFile(event.target.files?.[0] ?? null)} /><small>{type === "txt" ? "UTF-8 text, max 1 MB." : "Text PDFs only. Scanned pages need OCR (unavailable)."}</small></label>}
     </fieldset>
     {error && <p className="form-error" role="alert">{error}</p>}
-    {busy && <p role="status">{file ? "Uploading and reading your document…" : "Saving…"}</p>}
-    <div className="dialog-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving…" : "Save material"}</button><button type="button" className="secondary-button" disabled={busy} onClick={onClose}>Cancel</button></div>
+    {busy && <p role="status">{file ? "Uploading..." : "Saving…"}</p>}
+    <div className="dialog-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving…" : "Save"}</button><button type="button" className="secondary-button" disabled={busy} onClick={onClose}>Cancel</button></div>
   </form>;
-  return <Modal title={material ? "Edit material" : "Add study material"} onClose={() => { if (!busy) onClose(); }}>{form}</Modal>;
+  return <Modal title={material ? "Edit material" : "Add material"} onClose={() => { if (!busy) onClose(); }}>{form}</Modal>;
 }
 
 export function MaterialReader({ id, subjects, onClose, onChanged, onUseForQuiz }: { id: number; subjects: Subject[]; onClose: () => void; onChanged: (message: string) => void; onUseForQuiz?: (material: StudyMaterial) => void }) {
@@ -95,9 +96,9 @@ export function MaterialReader({ id, subjects, onClose, onChanged, onUseForQuiz 
       <AnimatedPet species={profile.petSpecies ?? "dragon"} animation="studying" size={100} />
       <p className="storage-note">{material.type.toUpperCase()} · {material.subject?.name ?? "No subject"}{material.file_size ? ` · ${(material.file_size / 1024).toFixed(1)} KB` : ""}</p>
       {material.extraction_error && <p className="notice">{material.extraction_error}</p>}
-      {material.content ? <div className="note-content">{material.content}</div> : <p>Download this document to read it in your preferred viewer.</p>}
+      {material.content ? <div className="note-content">{material.content}</div> : <p>Download to read.</p>}
       {status && <p role="status">{status}</p>}
-      <div className="dialog-actions">{material.original_filename && <button className="secondary-button" disabled={busy} onClick={download}><Download />Download</button>}<button className="secondary-button" disabled={busy} onClick={() => setEditing(true)}><Pencil />Edit</button>{onUseForQuiz ? <button className="primary-button" disabled={busy} onClick={() => onUseForQuiz(material)}>Use for quiz</button> : <button className="primary-button" disabled={reviewed || busy} onClick={() => { if (completeStudy(`material:${id}`, material.title)) setStatus("Study session recorded on this device."); else setError("Could not record your review on this device."); }}>{reviewed ? "Reviewed today" : "Mark as reviewed"}</button>}<button className="secondary-button danger-text" disabled={busy} onClick={remove}><Trash2 />Delete</button></div>
+      <div className="dialog-actions">{material.original_filename && <button className="secondary-button" disabled={busy} onClick={download}><ActionIcon icon={Download} label="Download" /></button>}<button className="secondary-button" disabled={busy} onClick={() => setEditing(true)}><ActionIcon icon={Pencil} label="Edit" /></button>{onUseForQuiz ? <button className="primary-button" disabled={busy} onClick={() => onUseForQuiz(material)}>Use document</button> : <button className="primary-button" disabled={reviewed || busy} onClick={() => { if (completeStudy(`material:${id}`, material.title)) setStatus("Study session recorded on this device."); else setError("Could not record your review on this device."); }}>{reviewed ? "Reviewed today" : "Review"}</button>}<button className="secondary-button danger-text" disabled={busy} onClick={remove}><ActionIcon icon={Trash2} label="Delete" /></button></div>
     </>}
   </Modal>;
 }
@@ -118,5 +119,5 @@ export function SubjectManager({ subjects, onClose, onChanged }: { subjects: Sub
     try { await deleteSubject(subject.id); if (editing === subject.id) { setEditing(undefined); setName(""); } onChanged(); }
     catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   };
-  return <Modal title="Manage subjects" onClose={() => { if (!busy) onClose(); }}><form className="standard-form" onSubmit={submit}><label>{editing ? "Rename subject" : "New subject"}<input required maxLength={100} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label><div className="dialog-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving…" : editing ? "Save subject" : "Add subject"}</button>{editing && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setEditing(undefined); setName(""); }}>Cancel rename</button>}</div></form>{error && <p className="form-error" role="alert">{error}</p>}<ul className="subject-list">{subjects.map(subject => <li key={subject.id}><span>{subject.name}</span><button className="icon-button" disabled={busy} aria-label={`Rename ${subject.name}`} onClick={() => { setEditing(subject.id); setName(subject.name); }}><Pencil /></button><button className="icon-button danger-text" disabled={busy} aria-label={`Delete ${subject.name}`} onClick={() => remove(subject)}><Trash2 /></button></li>)}</ul>{!subjects.length && <p className="storage-note">No subjects yet. Materials can also be saved without one.</p>}</Modal>;
+  return <Modal title="Manage subjects" onClose={() => { if (!busy) onClose(); }}><form className="standard-form" onSubmit={submit}><label>{editing ? "Rename subject" : "New subject"}<input required maxLength={100} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label><div className="dialog-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving…" : editing ? "Save subject" : "Add subject"}</button>{editing && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setEditing(undefined); setName(""); }}>Cancel</button>}</div></form>{error && <p className="form-error" role="alert">{error}</p>}<ul className="subject-list">{subjects.map(subject => <li key={subject.id}><span>{subject.name}</span><button className="icon-button" disabled={busy} aria-label={`Rename ${subject.name}`} onClick={() => { setEditing(subject.id); setName(subject.name); }}><Pencil /></button><button className="icon-button danger-text" disabled={busy} aria-label={`Delete ${subject.name}`} onClick={() => remove(subject)}><Trash2 /></button></li>)}</ul>{!subjects.length && <p className="storage-note">No subjects yet. Subject is optional.</p>}</Modal>;
 }

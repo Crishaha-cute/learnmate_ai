@@ -49,16 +49,16 @@ export function DragonChat() {
     {open && <section id={panelId} className="dragon-chat-panel" role="dialog" aria-modal="false" aria-labelledby={titleId} aria-describedby={statusId}>
       <header className="dragon-chat-header">
         <div aria-hidden="true"><PetArtwork species="dragon" size="sm" /></div>
-        <div className="dragon-chat-heading"><h2 id={titleId}>Dragon Chat</h2><p>Study companion</p></div>
+        <div className="dragon-chat-heading"><h2 id={titleId}>Dragon Chat</h2></div>
         <button ref={closeRef} type="button" className="dragon-chat-close" onClick={close} aria-label="Close chat window"><X aria-hidden="true" /></button>
       </header>
       <div className="dragon-chat-body">
-        <div className="dragon-chat-intro"><PetArtwork species="dragon" size="md" /><h3>Your study buddy is here</h3></div>
-        <div className="dragon-chat-bubble"><p id={statusId}>Chat is not connected yet. Sending messages and replies are disabled for now.</p></div>
+        <div className="dragon-chat-intro"><PetArtwork species="dragon" size="md" /><h3>Hi there!</h3></div>
+        <div className="dragon-chat-bubble"><p id={statusId}>Chat unavailable.</p></div>
       </div>
       <div className="dragon-chat-composer">
         <label className="sr-only" htmlFor={`${panelId}-message`}>Message (currently unavailable)</label>
-        <textarea id={`${panelId}-message`} rows={2} disabled aria-describedby={statusId} placeholder="Chat will be available here" />
+        <textarea id={`${panelId}-message`} rows={2} disabled aria-describedby={statusId} placeholder="Chat unavailable" />
         <button type="button" disabled aria-label="Send message (currently unavailable)"><Send aria-hidden="true" /></button>
       </div>
     </section>}

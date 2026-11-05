@@ -9,7 +9,7 @@ import { useDemo } from "../hooks/useDemo";
 export function SplashPage() {
   const { profile, isPetLoading } = useDemo(); const navigate = useNavigate();
   useEffect(() => { if (isPetLoading) return; const timer = window.setTimeout(() => navigate(profile.onboardingComplete ? "/dashboard" : "/welcome", { replace: true }), 1400); return () => window.clearTimeout(timer); }, [navigate, profile.onboardingComplete, isPetLoading]);
-  return <main className="splash-page"><div className="splash-orb orb-one" /><div className="splash-orb orb-two" /><div className="splash-brand"><Brand compact /><h1>LearnMate <span>AI</span></h1><p>Study Smarter.<br />Grow Together.</p></div><PetArtwork species="dragon" size="hero" /><div className="loading-block"><span>Loading your study buddy…</span><div className="loading-track"><i /></div></div></main>;
+  return <main className="splash-page"><div className="splash-orb orb-one" /><div className="splash-orb orb-two" /><div className="splash-brand"><Brand compact /><h1>LearnMate <span>AI</span></h1><p>Study Smarter.<br />Grow Together.</p></div><PetArtwork species="dragon" size="hero" /><div className="loading-block"><span>Loading...</span><div className="loading-track"><i /></div></div></main>;
 }
 
 export function LandingPage() {
@@ -17,12 +17,12 @@ export function LandingPage() {
     <header className="landing-header"><Brand /></header>
     <section className="landing-copy">
       <h1>Study Smarter.<br /><span>Grow Together.</span></h1>
-      <p>Turn your lessons into quizzes, earn rewards, and grow your study companion.</p>
+      <p>Learn. Practice. Grow.</p>
     </section>
     <div className="hero-pet"><AnimatedDragon animation="welcome" /></div>
     <footer className="landing-actions">
       <Link className="primary-button" to="/onboarding">Get Started <ArrowRight /></Link>
-      <p>Already have an account? <Link to="/login">Sign in</Link></p>
+      <p>Have an account? <Link to="/login">Sign in</Link></p>
     </footer>
   </main>;
 }
@@ -36,20 +36,20 @@ interface OnboardingSlide {
 
 const slides: OnboardingSlide[] = [
   {
-    title: "AI-Powered Learning",
-    description: "Get personalized explanations, practice with quizzes, and build your understanding faster.",
+    title: "Study smarter",
+    description: "Your lessons, ready to review.",
     image: "/onboarding/ai-powered-learning.png",
     imageAlt: "Purple baby dragon learning beside a laptop",
   },
   {
-    title: "Earn XP & Rewards",
-    description: "Complete lessons and challenges to earn XP, unlock achievements, and track your progress.",
+    title: "Earn rewards",
+    description: "Build a daily study habit.",
     image: "/onboarding/earn-xp-rewards.png",
     imageAlt: "Purple baby dragon holding a gold reward coin beside books",
   },
   {
-    title: "Grow Your Pet",
-    description: "Raise your virtual pet as you study. Keep learning, earn XP, and watch your companion evolve!",
+    title: "Meet your pet",
+    description: "A buddy for every study session.",
     image: "/onboarding/grow-your-pet.png",
     imageAlt: "Happy purple baby dragon beside a pet food bowl",
   },

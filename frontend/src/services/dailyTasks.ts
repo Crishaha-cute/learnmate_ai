@@ -5,8 +5,8 @@ interface TaskDefinition { id: DailyTaskId; title: string; target: number; coins
 export const dailyTaskDefinitions: readonly TaskDefinition[] = [
   { id: "add-material", title: "Upload a document", target: 1, coins: 10, to: "/quizzes" },
   { id: "create-card", title: "Create a flashcard", target: 1, coins: 10, to: "/flashcards" },
-  { id: "review-cards", title: "Review 3 different flashcards", target: 3, coins: 20, to: "/flashcards" },
-  { id: "feed-pet", title: "Feed your study companion", target: 1, coins: 5, to: "/pets" },
+  { id: "review-cards", title: "Review 3 cards", target: 3, coins: 20, to: "/flashcards" },
+  { id: "feed-pet", title: "Feed your pet", target: 1, coins: 5, to: "/pets" },
 ];
 
 export function getDailyTasks(workspace: Workspace, now = new Date()) {

@@ -1,4 +1,5 @@
 import type { ValidationErrors } from "../types/auth";
+import { trackLoading } from "./loading";
 
 export class ApiError extends Error {
   status: number;
@@ -15,6 +16,15 @@ export async function initializeCsrf(): Promise<void> {
   await request<void>("/sanctum/csrf-cookie", { method: "GET" }, false);
 }
 export async function request<T>(path: string, options: RequestInit = {}, retryCsrf = true, responseType: "json" | "blob" = "json"): Promise<T> {
+  // Page reads and background refreshes use their existing inline feedback.
+  const method = (options.method ?? "GET").toUpperCase();
+  if ((method === "GET" || method === "HEAD") && responseType !== "blob") {
+    return performRequest<T>(path, options, retryCsrf, responseType);
+  }
+  return trackLoading(() => performRequest<T>(path, options, retryCsrf, responseType));
+}
+
+async function performRequest<T>(path: string, options: RequestInit, retryCsrf: boolean, responseType: "json" | "blob"): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
   headers.set("X-Requested-With", "XMLHttpRequest");
