@@ -1,0 +1,100 @@
+# Dependencies (keep the package manifests and lockfiles)
+node_modules/
+vendor/
+
+# Local environment files; only reviewed examples belong in Git
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Credentials, private keys, and local package-manager authentication
+auth.json
+.npmrc.local
+.netrc
+.pypirc
+credentials.json
+credentials.*.json
+service-account*.json
+*-service-account.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+.aws/
+.ssh/
+
+# Generated frontend / Laravel assets and caches
+dist/
+dist-ssr/
+.vite/
+/backend/public/build/
+/backend/public/hot
+/backend/public/storage
+/backend/public/fonts-manifest.dev.json
+/backend/bootstrap/cache/*
+!/backend/bootstrap/cache/.gitignore
+
+# Laravel runtime files; retain scaffold directory placeholders only
+/backend/storage/**
+!/backend/storage/**/
+!/backend/storage/**/.gitignore
+# No exceptions inside private uploads, including hidden files
+/backend/storage/app/private/
+
+# Local databases, exports, backups, and coverage
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.sql
+*.sql.*
+*.dump
+*.dump.*
+*.bak
+*.backup
+*.rdb
+coverage/
+dumps/
+backups/
+.coverage
+htmlcov/
+.phpunit.cache/
+.phpunit.result.cache
+*.lcov
+
+# Logs and temporary development/browser tools
+/logs/
+*.log
+/.tools/
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+__pycache__/
+*.pyc
+.venv/
+
+# Machine-specific IDE and OS state
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+.vs/
+.history/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.suo
+*.user
+/.codex/
+/.agents/

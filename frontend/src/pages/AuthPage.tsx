@@ -1,0 +1,107 @@
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { AnimatedDragon } from "../components/mascot/AnimatedDragon";
+import { useAuth } from "../hooks/useAuth";
+import { PetStatus } from "../components/PetStatus";
+import { AuthStatus } from "../components/AuthStatus";
+import { ApiError } from "../services/api";
+import { useDemo } from "../hooks/useDemo";
+
+interface AuthValues {
+  fullName: string;
+  email: string;
+  password: string;
+  confirm: string;
+}
+
+type AuthErrors = Partial<Record<keyof AuthValues, string>>;
+
+export function AuthPage({ mode }: { mode: "login" | "register" }) {
+  const isRegister = mode === "register";
+  const { register, login, isAuthenticated, isLoading, error: authError } = useAuth();
+  const { profile, isPetLoading, petLoadError } = useDemo();
+  const submitting = useRef(false);
+  const [requestError, setRequestError] = useState("");
+  const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [values, setValues] = useState<AuthValues>({ fullName: "", email: "", password: "", confirm: "" });
+  const [errors, setErrors] = useState<AuthErrors>({});
+
+  const updateValue = (field: keyof AuthValues, value: string) => {
+    setValues((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
+  const validate = () => {
+    const nextErrors: AuthErrors = {};
+    const email = values.email.trim();
+    if (isRegister && !values.fullName.trim()) nextErrors.fullName = "Enter your full name.";
+    if (!email) nextErrors.email = "Enter your email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = "Enter a valid email address.";
+    if (!values.password) nextErrors.password = "Enter your password.";
+    else if (isRegister && (values.password.length < 8 || !/[a-z]/.test(values.password) || !/[A-Z]/.test(values.password) || !/[0-9]/.test(values.password))) nextErrors.password = "Use at least 8 characters with uppercase, lowercase, and a number.";
+    if (isRegister && !values.confirm) nextErrors.confirm = "Confirm your password.";
+    else if (isRegister && values.password !== values.confirm) nextErrors.confirm = "Passwords do not match.";
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting.current || !validate()) return;
+    submitting.current = true;
+    setLoading(true);
+    setRequestError("");
+    try {
+      if (isRegister) {
+        await register({ name: values.fullName.trim(), email: values.email.trim(), password: values.password, password_confirmation: values.confirm });
+        navigate("/choose-pet", { replace: true });
+      } else {
+        await login({ email: values.email.trim(), password: values.password, remember: rememberMe });
+        navigate("/dashboard", { replace: true });
+      }
+    } catch (error) {
+      if (error instanceof ApiError) {
+        const fieldMap: Record<string, keyof AuthValues> = { name: "fullName", email: "email", password: "password", password_confirmation: "confirm" };
+        const nextErrors: AuthErrors = {};
+        for (const [field, messages] of Object.entries(error.errors)) {
+          if (fieldMap[field]) nextErrors[fieldMap[field]] = messages[0];
+        }
+        setErrors(nextErrors);
+        const firstFieldError = Object.values(nextErrors).find(Boolean);
+        setRequestError(firstFieldError || error.message);
+      } else { setRequestError("Could not complete your request. Please try again."); }
+    } finally { submitting.current = false; setLoading(false); }
+  };
+
+  if (isLoading) return <AuthStatus />;
+  if (isAuthenticated && (isPetLoading || petLoadError)) return <PetStatus />;
+  if (isAuthenticated) return <Navigate to={profile.petSetupComplete && profile.petSpecies ? "/dashboard" : "/choose-pet"} replace />;
+
+  const passwordType = showPassword ? "text" : "password";
+  return <main className="auth-page">
+    <div className="auth-layout">
+      <Link className="back-link" to="/welcome" aria-label="Back to welcome"><ArrowLeft /></Link>
+      <div className="auth-mascot"><AnimatedDragon animation="idle" artwork="portrait" size={185} /></div>
+      <section className="auth-card" aria-labelledby="auth-title">
+        <h1 id="auth-title">{isRegister ? "Create Account" : "Welcome Back!"}</h1>
+        <p>{isRegister ? "Start your learning adventure." : "Continue your learning journey."}</p>
+        <form onSubmit={submit} noValidate aria-busy={loading}>
+          {(requestError || authError) && <p className="form-error" role="alert">{requestError || authError}</p>}
+          {isRegister && <label className="auth-field" htmlFor="full-name"><span>Full name</span><div className={`input-wrap ${errors.fullName ? "invalid" : ""}`}><UserRound aria-hidden="true" /><input id="full-name" maxLength={80} value={values.fullName} onChange={(event) => updateValue("fullName", event.target.value)} autoComplete="name" placeholder="Your full name" aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "full-name-error" : undefined} /></div>{errors.fullName && <small id="full-name-error" className="field-error">{errors.fullName}</small>}</label>}
+          <label className="auth-field" htmlFor="email"><span>Email address</span><div className={`input-wrap ${errors.email ? "invalid" : ""}`}><Mail aria-hidden="true" /><input id="email" maxLength={255} value={values.email} onChange={(event) => updateValue("email", event.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} /></div>{errors.email && <small id="email-error" className="field-error">{errors.email}</small>}</label>
+          <label className="auth-field" htmlFor="password"><span>Password</span><div className={`input-wrap ${errors.password ? "invalid" : ""}`}><LockKeyhole aria-hidden="true" /><input id="password" value={values.password} onChange={(event) => updateValue("password", event.target.value)} type={passwordType} autoComplete={isRegister ? "new-password" : "current-password"} placeholder={isRegister ? "At least 8 characters" : "Your password"} maxLength={128} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.password && <small id="password-error" className="field-error">{errors.password}</small>}</label>
+          {isRegister && <label className="auth-field" htmlFor="confirm-password"><span>Confirm password</span><div className={`input-wrap ${errors.confirm ? "invalid" : ""}`}><LockKeyhole aria-hidden="true" /><input id="confirm-password" value={values.confirm} onChange={(event) => updateValue("confirm", event.target.value)} type={passwordType} autoComplete="new-password" placeholder="Enter your password again" aria-invalid={Boolean(errors.confirm)} aria-describedby={errors.confirm ? "confirm-error" : undefined} /><button type="button" aria-label={showPassword ? "Hide passwords" : "Show passwords"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.confirm && <small id="confirm-error" className="field-error">{errors.confirm}</small>}</label>}
+          {!isRegister && <div className="login-options"><label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={event => setRememberMe(event.target.checked)} /><span>Remember me</span></label><button className="forgot-password-button" type="button" disabled aria-label="Forgot password? Currently unavailable">Forgot password?</button></div>}
+          <button className="primary-button full-button" disabled={loading}>{loading ? "Please wait..." : isRegister ? "Create Account" : "Sign In"}{!loading && <ArrowRight aria-hidden="true" />}</button>
+        </form>
+        <div className="auth-divider"><span>or continue with</span></div>
+        <button className="google-placeholder" type="button" disabled aria-label="Continue with Google, currently unavailable"><img src="/google-g-logo.svg" alt="" />Continue with Google</button>
+        <p className="auth-switch">{isRegister ? "Already have an account?" : "Don’t have an account?"} <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Sign In" : "Create Account"}</Link></p>
+      </section>
+    </div>
+  </main>;
+}

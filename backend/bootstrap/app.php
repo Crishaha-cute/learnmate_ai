@@ -1,0 +1,40 @@
+<?php
+
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->statefulApi();
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        // Private library errors never include debug traces, SQL, or local paths,
+        // even when the rest of this development application has debug enabled.
+        $exceptions->respond(function (Response $response) {
+            if (request()->is('api/study-materials*', 'api/subjects*') && $response instanceof JsonResponse && $response->getStatusCode() >= 400) {
+                $status = $response->getStatusCode();
+                $payload = $response->getData(true);
+                $safe = ['message' => $status >= 500 ? 'Your request could not be completed. Please try again.' : ($status === 404 ? 'The requested item was not found.' : ($payload['message'] ?? 'The request could not be completed.'))];
+                if ($status === 422 && isset($payload['errors'])) {
+                    $safe['errors'] = $payload['errors'];
+                }
+                $response->setData($safe);
+                $response->headers->set('Cache-Control', 'private, no-store');
+            }
+
+            return $response;
+        });
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*', 'login', 'register', 'logout', 'sanctum/*') || $request->expectsJson(),
+        );
+    })->create();

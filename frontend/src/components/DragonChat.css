@@ -1,0 +1,84 @@
+.dragon-chat {
+  --chat-bottom: calc(4.7rem + env(safe-area-inset-bottom, 0px) + 16px);
+  position: fixed;
+  z-index: 40;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: var(--chat-bottom);
+  width: 60px;
+}
+.dragon-chat-launcher {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  border: 2px solid #ede9fe;
+  border-radius: 20px;
+  background: white;
+  color: #6d3ceb;
+  box-shadow: 0 6px 20px rgba(58, 35, 115, .12);
+  cursor: pointer;
+}
+.dragon-chat-launcher:hover { border-color: #bda5f8; }
+.dragon-chat-launcher .pet-art { width: 48px; height: 48px; border-radius: 14px; }
+.dragon-chat-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid white;
+  border-radius: 50%;
+  color: white;
+  background: #6d3ceb;
+}
+.dragon-chat-badge svg { width: 12px; height: 12px; }
+.dragon-chat-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: min(360px, calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  height: min(440px, calc(100dvh - var(--chat-bottom) - 104px - env(safe-area-inset-top, 0px)));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid #e5def7;
+  border-radius: 20px;
+  background: white;
+  color: #1e1b4b;
+  box-shadow: 0 12px 36px rgba(30, 27, 75, .14);
+  animation: dragon-chat-enter 300ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.dragon-chat-header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #ede9fe; }
+.dragon-chat-header .pet-art { width: 40px; height: 40px; border-radius: 12px; }
+.dragon-chat-heading { flex: 1; min-width: 0; }
+.dragon-chat-heading h2 { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 600; }
+.dragon-chat-heading p { margin: 2px 0 0; font-size: .75rem; color: #64748b; }
+.dragon-chat-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; color: #64748b; background: transparent; cursor: pointer; }
+.dragon-chat-close:hover { background: #f8f7ff; color: #6d3ceb; }
+.dragon-chat-close svg { width: 18px; height: 18px; }
+.dragon-chat-body { overflow-y: auto; min-height: 0; padding: 24px 16px; background: #fbfaff; }
+.dragon-chat-intro { display: grid; justify-items: center; gap: 12px; margin-bottom: 20px; }
+.dragon-chat-intro .pet-art { width: 88px; height: 88px; border-radius: 24px; }
+.dragon-chat-intro h3 { margin: 0; font-size: .875rem; font-weight: 600; text-align: center; }
+.dragon-chat-bubble { padding: 12px 16px; border: 1px solid #ede9fe; border-radius: 4px 16px 16px; background: white; }
+.dragon-chat-bubble p { margin: 0; font-size: .875rem; line-height: 1.6; color: #64748b; }
+.dragon-chat-composer { display: flex; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid #ede9fe; }
+.dragon-chat-composer textarea { flex: 1; min-width: 0; width: 100%; resize: none; padding: 10px 12px; border: 1px solid #ede9fe; border-radius: 12px; background: #f8f7ff; color: #64748b; font: inherit; font-size: .875rem; line-height: 1.5; }
+.dragon-chat-composer textarea::placeholder { color: #64748b; opacity: 1; }
+.dragon-chat-composer button { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: #ede9fe; color: #a78bdb; }
+.dragon-chat-composer :disabled { cursor: not-allowed; }
+.app-shell .app-content .page { padding-bottom: calc(176px + env(safe-area-inset-bottom, 0px)); }
+@keyframes dragon-chat-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (min-width: 900px) {
+  .dragon-chat { --chat-bottom: max(24px, env(safe-area-inset-bottom, 0px)); right: max(24px, env(safe-area-inset-right, 0px)); }
+  .app-shell .app-content .page { padding-bottom: 104px; }
+}
+@media (prefers-reduced-motion: reduce) { .dragon-chat-panel { animation: none !important; } }
+@media (max-height: 520px) {
+  .dragon-chat-panel { bottom: 0; height: calc(100dvh - var(--chat-bottom) - 32px); }
+  .dragon-chat-launcher[aria-expanded="true"] { visibility: hidden; }
+}

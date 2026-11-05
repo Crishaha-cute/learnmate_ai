@@ -1,0 +1,122 @@
+﻿/* Home: consistent spacing, bounded artwork, and resilient text columns. */
+.dashboard-page {
+  padding: 24px 16px calc(104px + env(safe-area-inset-bottom, 0px));
+}
+.dashboard-page .mobile-page-header,
+.dashboard-page .desktop-page-heading {
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.dashboard-page .mobile-page-header > div:first-child,
+.dashboard-page .desktop-page-heading > div:first-child { min-width: 0; }
+.dashboard-page .mobile-page-header h1,
+.dashboard-page .desktop-page-heading h1 { overflow-wrap: anywhere; margin-top: 4px; }
+.dashboard-page .dashboard-header-actions { gap: 8px; }
+.dashboard-page .coin-balance {
+  min-height: 36px;
+  padding: 6px 10px;
+  color: #7c5200;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+.dashboard-page .dashboard-notifications summary { width: 44px; height: 44px; box-shadow: none; }
+.dashboard-page .dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.dashboard-page .dashboard-main,
+.dashboard-page .dashboard-side { min-width: 0; gap: 24px; }
+.dashboard-page .dashboard-main > section,
+.dashboard-page .dashboard-side > section { min-width: 0; }
+
+.dashboard-page .active-pet-card {
+  color: inherit;
+  text-decoration: none;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 160px;
+  padding: 16px;
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(86, 55, 160, .07);
+}
+.dashboard-page .active-pet-card::after { pointer-events: none; }
+.dashboard-page .active-pet-card:focus-visible { outline: 3px solid var(--violet); outline-offset: 4px; }
+.dashboard-page .pet-card-art {
+  width: 96px;
+  height: 128px;
+  align-self: center;
+  overflow: visible;
+}
+.dashboard-page .pet-card-art > .animated-dragon,
+.dashboard-page .pet-card-art .pet-art { width: 100%; height: 100%; }
+.dashboard-page .pet-card-art .pet-art { transform: none; }
+.dashboard-page .pet-card-art .animated-pet img { width: 190%; height: 190%; max-width: none; }
+.dashboard-page .pet-card-copy { padding-left: 12px; }
+.dashboard-page .pet-card-copy > span { display: block; font-size: .625rem; letter-spacing: .04em; }
+.dashboard-page .pet-card-copy h2 { margin: 4px 0; line-height: 1.35; }
+.dashboard-page .pet-card-copy p { margin: 0 0 12px; font-size: var(--text-caption); line-height: 1.5; }
+.dashboard-page .xp-row { gap: 6px; grid-template-columns: minmax(0, 1fr); }
+.dashboard-page .xp-row strong { font-size: .625rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.dashboard-page .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dashboard-page .stat-grid article,
+.dashboard-page .daily-tasks-trigger {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: none;
+  text-align: left;
+}
+.dashboard-page .daily-tasks-trigger { cursor: pointer; font: inherit; }
+.dashboard-page .daily-tasks-trigger > span:last-child { min-width: 0; }
+.dashboard-page .daily-tasks-trigger strong { display: block; font-size: var(--text-subheading); }
+.dashboard-page .daily-tasks-trigger small { display: block; color: var(--muted); font-size: var(--text-caption); }
+.dashboard-page .section-heading { gap: 12px; margin-bottom: 16px; }
+.dashboard-page .section-heading h2 { margin: 0; font-size: var(--text-subheading); line-height: 1.4; }
+.dashboard-page .section-heading a { font-size: var(--text-caption); }
+.dashboard-page .quick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.dashboard-page .quick-grid a {
+  min-width: 0;
+  padding: 16px 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: none;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.dashboard-page .quick-grid a span { width: 36px; height: 36px; }
+.dashboard-page .lesson-list { gap: 12px; }
+.dashboard-page .lesson-list a { grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 12px; padding: 16px; }
+.dashboard-page .lesson-list .folder-icon { width: 40px; height: 40px; }
+.dashboard-page .lesson-list small { margin: 4px 0 0; }
+.dashboard-page .challenge-card { padding: 24px 20px; border-radius: 16px; box-shadow: none; }
+.dashboard-page .challenge-card h3 { margin: 16px 0 8px; line-height: 1.4; }
+.dashboard-page .challenge-card p { max-width: 320px; margin: 0 auto 12px; line-height: 1.6; }
+.dashboard-page .challenge-card a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0; }
+.dashboard-page .achievement-card { padding: 16px; gap: 12px; align-items: flex-start; box-shadow: none; }
+.dashboard-page .achievement-card > svg { flex-shrink: 0; margin-top: 2px; }
+.dashboard-page .achievement-card > div { min-width: 0; }
+.dashboard-page .achievement-card strong { font-size: var(--text-small); line-height: 1.5; }
+.dashboard-page .achievement-card small { margin-top: 4px; font-size: var(--text-caption); line-height: 1.6; }
+
+@media (max-width: 359px) {
+  .dashboard-page .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-page .stat-grid article,
+  .dashboard-page .daily-tasks-trigger { gap: 8px; }
+}
+@media (min-width: 600px) {
+  .dashboard-page { padding-inline: 24px; }
+  .dashboard-page .active-pet-card { grid-template-columns: 128px minmax(0, 1fr); gap: 20px; padding: 24px; min-height: 184px; }
+  .dashboard-page .pet-card-art { width: 128px; height: 136px; }
+}
+@media (min-width: 900px) {
+  .dashboard-page { padding: 32px 32px 48px; }
+}
+@media (min-width: 1200px) {
+  .dashboard-page .dashboard-grid { grid-template-columns: minmax(0, 1.8fr) minmax(260px, .8fr); align-items: start; }
+}
