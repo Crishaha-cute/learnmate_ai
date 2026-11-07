@@ -1,0 +1,38 @@
+.continue-learning { min-width: 0; }
+.continue-learning .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.continue-learning .section-heading h2 { margin: 0; font-size: var(--text-subheading); }
+.continue-learning .section-heading a { display: inline-flex; align-items: center; min-height: 44px; color: #7046c5; font-size: var(--text-caption); font-weight: 600; text-decoration: none; }
+.continue-content { min-height: 128px; }
+.continue-list, .continue-skeleton { display: grid; gap: 12px; }
+.continue-card { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: start; gap: 12px; min-width: 0; padding: 17px 15px; border: 1px solid #e8e2f0; border-radius: 16px; color: #30263f; background: #fff; box-shadow: 0 3px 10px rgb(49 28 78 / 3%); text-decoration: none; transition: border-color 160ms, box-shadow 160ms, transform 160ms; }
+.continue-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px; color: #7046c5; background: #f2edfb; }
+.continue-icon svg { width: 18px; height: 18px; stroke-width: 1.8; }
+.continue-copy { min-width: 0; }
+.continue-copy h3 { overflow: hidden; margin: 0; color: #30263f; font-size: .875rem; font-weight: 650; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.continue-copy p { margin: 3px 0 12px; color: #756c80; font-size: .71rem; line-height: 1.5; }
+.continue-copy p > span { margin: 0 3px; }
+.continue-copy .progress-track { height: 4px; background: #f0ebf7; }
+.continue-copy .progress-track > span { background: #8054cf; transition: width 200ms ease; }
+.continue-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-top: 7px; color: #80758c; font-size: .625rem; }
+.continue-action { display: flex; align-items: center; gap: 5px; min-height: 44px; color: #7046c5; font-size: .7rem; font-weight: 650; }
+.continue-action svg, .continue-start svg { width: 15px; height: 15px; flex-shrink: 0; }
+.continue-card:active { transform: scale(.99); }
+.continue-empty { display: flex; align-items: center; flex-wrap: wrap; gap: 13px; min-height: 155px; padding: 22px 18px; border: 1px solid #e8e2f0; border-radius: 16px; background: #fff; }
+.continue-empty > div { flex: 1; min-width: 150px; }
+.continue-empty h3 { margin: 0 0 4px; font-size: .9rem; }
+.continue-empty p, .continue-feedback p { margin: 0; color: #756c80; font-size: .77rem; line-height: 1.6; }
+.continue-start { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #e4d9f6; border-radius: 10px; background: #f7f3ff; color: #7046c5; font-size: .75rem; font-weight: 600; text-decoration: none; }
+.continue-feedback { display: grid; justify-items: start; gap: 10px; min-height: 155px; padding: 22px 18px; border: 1px solid #e8e2f0; border-radius: 16px; background: #fff; }
+.continue-feedback button { min-height: 44px; }
+.continue-skeleton-card { display: flex; gap: 12px; min-height: 108px; padding: 17px 15px; border: 1px solid #eee8f5; border-radius: 16px; background: #fff; }
+.continue-skeleton-card i { display: block; height: 10px; border-radius: 6px; background: #f0ecf7; animation: continue-pulse 1.3s ease-in-out infinite alternate; }
+.continue-skeleton-card > i { width: 36px; height: 36px; flex-shrink: 0; }
+.continue-skeleton-card > div { display: grid; align-content: start; gap: 12px; flex: 1; }
+.continue-skeleton-card > div > i:first-child { width: 65%; }
+.continue-skeleton-card > div > i:nth-child(2) { width: 45%; }
+.continue-skeleton-card > div > i:last-child { height: 4px; }
+.continue-learning :is(a, button):focus-visible { outline: 3px solid #8054cf; outline-offset: 3px; }
+@keyframes continue-pulse { to { opacity: .45; } }
+@media (hover: hover) { .continue-card:hover { border-color: #c9b8e5; box-shadow: 0 5px 16px rgb(49 28 78 / 6%); } }
+@media (max-width: 359px) { .continue-card { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 14px 12px; } .continue-card > .continue-icon { width: 30px; height: 32px; } .continue-action { grid-column: 2; min-height: 36px; margin-top: -4px; } }
+@media (prefers-reduced-motion: reduce) { .continue-card, .continue-copy .progress-track > span { transition: none; } .continue-card:active { transform: none; } .continue-skeleton-card i { animation: none; } }

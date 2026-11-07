@@ -47,7 +47,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       .finally(() => { if (active) setLoading(false); });
     const visible = () => { if (document.visibilityState === "visible") void refreshPet(true); };
     document.addEventListener("visibilitychange", visible);
-    return () => { active = false; document.removeEventListener("visibilitychange", visible); };
+    const changed = () => void refreshPet(true);
+    window.addEventListener("learnmate:activity-updated", changed);
+    return () => { active = false; document.removeEventListener("visibilitychange", visible); window.removeEventListener("learnmate:activity-updated", changed); };
   }, [userId, refreshPet]);
   const profile: DemoProfile = {
     fullName: user?.name ?? "", email: user?.email ?? "", demoAuthenticated: isAuthenticated,

@@ -64,6 +64,8 @@ class PetController extends Controller
             'user_id' => ['missing'],
             'level' => ['missing'],
             'xp' => ['missing'],
+            'theme' => ['missing'],
+            'accessory' => ['missing'],
             'created_at' => ['missing'],
             'updated_at' => ['missing'],
         ];
@@ -71,7 +73,7 @@ class PetController extends Controller
 
     private function respond(?Pet $pet, int $status = 200): JsonResponse
     {
-        return response()->json(['pet' => $pet?->only(['id', 'species', 'name', 'level', 'xp', 'created_at', 'updated_at'])], $status);
+        return response()->json(['pet' => $pet?->only(['id', 'species', 'name', 'level', 'xp', 'theme', 'accessory', 'created_at', 'updated_at'])], $status);
     }
 
     private function alreadyExists(): JsonResponse

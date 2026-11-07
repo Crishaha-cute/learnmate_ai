@@ -1,0 +1,26 @@
+.learning-page, .learning-session-page { max-width: 900px; }
+.learning-page .page-heading, .learning-session-page .page-heading { min-width: 0; flex-wrap: wrap; gap: 12px; }
+.learning-page h1, .learning-session-page h1 { overflow-wrap: anywhere; }
+.learning-start-options { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+.learning-start-options h2 { margin: 0 0 12px; font-size: 1rem; }
+.learning-start-options .dialog-actions { flex-wrap: wrap; margin-bottom: 14px; }
+.learning-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 14px; }
+.learning-back svg { width: 16px; }
+.learning-progress { display: grid; gap: 8px; margin: 0 0 24px; }
+.learning-progress > span { color: var(--muted); font-size: .75rem; }
+.learning-progress .progress-track { height: 5px; }
+.learning-quiz, .learning-complete { padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+.learning-quiz h2 { margin: 0 0 20px; font-size: 1.1rem; }
+.learning-answers { display: grid; gap: 10px; margin-bottom: 22px; }
+.learning-answers button { justify-content: space-between; white-space: normal; text-align: left; }
+.learning-answers button.is-selected { border-color: #8054cf; color: #63439c; background: #f6f1ff; }
+.learning-flashcards .dialog-actions { flex-wrap: wrap; }
+.learning-flashcards .flashcard-surface { margin-bottom: 18px; }
+.learning-flashcards .flashcard-surface:disabled { cursor: default; opacity: 1; }
+.learning-flashcards .flashcard-surface small { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.learning-complete { text-align: center; }
+.learning-complete > svg { width: 36px; height: 36px; color: #7046c5; }
+.learning-complete h2 { font-size: 1.2rem; }
+.learning-complete p { color: var(--muted); font-size: .85rem; }
+.learning-complete a { display: inline-flex; min-height: 44px; margin-top: 12px; align-items: center; text-decoration: none; }
+.learning-session-page :is(button, a):focus-visible { outline: 3px solid #8054cf; outline-offset: 3px; }

@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatedDragon } from "../components/mascot/AnimatedDragon";
 import { useAuth } from "../hooks/useAuth";
 import { PetStatus } from "../components/PetStatus";
@@ -24,6 +24,9 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const submitting = useRef(false);
   const [requestError, setRequestError] = useState("");
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const requestedReturn = params.get("return") ?? "";
+  const returnTo = requestedReturn.startsWith("/verify-email?") ? requestedReturn : "/dashboard";
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -61,7 +64,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
         navigate("/choose-pet", { replace: true });
       } else {
         await login({ email: values.email.trim(), password: values.password, remember: rememberMe });
-        navigate("/dashboard", { replace: true });
+        navigate(returnTo, { replace: true });
       }
     } catch (error) {
       if (error instanceof ApiError) {
@@ -79,7 +82,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   if (isLoading) return <AuthStatus />;
   if (isAuthenticated && (isPetLoading || petLoadError)) return <PetStatus />;
-  if (isAuthenticated) return <Navigate to={profile.petSetupComplete && profile.petSpecies ? "/dashboard" : "/choose-pet"} replace />;
+  if (isAuthenticated) return <Navigate to={profile.petSetupComplete && profile.petSpecies ? returnTo : "/choose-pet"} replace />;
 
   const passwordType = showPassword ? "text" : "password";
   return <main className="auth-page">
@@ -95,7 +98,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           <label className="auth-field" htmlFor="email"><span>Email</span><div className={`input-wrap ${errors.email ? "invalid" : ""}`}><Mail aria-hidden="true" /><input id="email" maxLength={255} value={values.email} onChange={(event) => updateValue("email", event.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} /></div>{errors.email && <small id="email-error" className="field-error">{errors.email}</small>}</label>
           <label className="auth-field" htmlFor="password"><span>Password</span><div className={`input-wrap ${errors.password ? "invalid" : ""}`}><LockKeyhole aria-hidden="true" /><input id="password" value={values.password} onChange={(event) => updateValue("password", event.target.value)} type={passwordType} autoComplete={isRegister ? "new-password" : "current-password"} placeholder={isRegister ? "At least 8 characters" : "Your password"} maxLength={128} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.password && <small id="password-error" className="field-error">{errors.password}</small>}</label>
           {isRegister && <label className="auth-field" htmlFor="confirm-password"><span>Confirm password</span><div className={`input-wrap ${errors.confirm ? "invalid" : ""}`}><LockKeyhole aria-hidden="true" /><input id="confirm-password" value={values.confirm} onChange={(event) => updateValue("confirm", event.target.value)} type={passwordType} autoComplete="new-password" placeholder="Repeat password" aria-invalid={Boolean(errors.confirm)} aria-describedby={errors.confirm ? "confirm-error" : undefined} /><button type="button" aria-label={showPassword ? "Hide passwords" : "Show passwords"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.confirm && <small id="confirm-error" className="field-error">{errors.confirm}</small>}</label>}
-          {!isRegister && <div className="login-options"><label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={event => setRememberMe(event.target.checked)} /><span>Remember me</span></label><button className="forgot-password-button" type="button" disabled aria-label="Forgot password? Currently unavailable">Forgot password?</button></div>}
+          {!isRegister && <div className="login-options"><label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={event => setRememberMe(event.target.checked)} /><span>Remember me</span></label><Link className="forgot-password-button" to="/forgot-password">Forgot password?</Link></div>}
           <button className="primary-button full-button" disabled={loading}>{loading ? (isRegister ? "Creating..." : "Signing in...") : isRegister ? "Create Account" : "Sign In"}{!loading && <ArrowRight aria-hidden="true" />}</button>
         </form>
         <div className="auth-divider"><span>or</span></div>

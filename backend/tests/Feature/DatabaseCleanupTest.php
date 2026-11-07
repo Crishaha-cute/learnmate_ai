@@ -15,6 +15,9 @@ class DatabaseCleanupTest extends TestCase
             throw new \LogicException('Cleanup tests require isolated in-memory SQLite.');
         }
         $this->artisan('migrate', ['--no-interaction' => true])->assertExitCode(0);
+        // Recreate the state immediately after the historical cleanup migration.
+        // The newer recovery feature now intentionally restores this table.
+        Schema::dropIfExists('password_reset_tokens');
     }
 
     public function test_cleanup_preserves_authentication_tables_and_can_restore_unused_schemas(): void

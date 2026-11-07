@@ -7,7 +7,7 @@ export interface DemoContextValue {
   isPetLoading: boolean;
   petLoadError: string;
   petSaveError: string;
-  refreshPet: () => Promise<void>;
+  refreshPet: (background?: boolean) => Promise<void>;
   selectPet: (species: PetSpecies) => boolean;
   namePet: (name: string) => Promise<boolean>;
   resetDemo: () => void;

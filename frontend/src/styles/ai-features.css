@@ -1,0 +1,33 @@
+.ai-assistant { min-width: 0; margin: 20px 0; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+.ai-assistant h2 { margin-top: 0; font-size: 1.1rem; }
+.ai-assistant.is-compact { padding: 0; border: 0; background: transparent; }
+.ai-conversation { display: grid; gap: 12px; }
+.ai-message { min-width: 0; padding: 12px; border-radius: 12px; background: #f8f5ff; }
+.ai-message.user { background: #f0e9fc; }
+.ai-message strong { font-size: .75rem; color: var(--violet); }
+.ai-message p { margin: 6px 0 0; font-size: .85rem; overflow-wrap: anywhere; }
+.ai-conversation:not(:empty) { margin-bottom: 16px; }
+.ai-sources { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: .75rem; }
+.ai-sources a { color: var(--violet); overflow-wrap: anywhere; }
+.dragon-chat-panel .ai-assistant textarea { min-height: 74px; }
+.pet-cosmetic-art { position: relative; display: grid; place-items: center; min-width: 0; width: 100%; }
+.pet-cosmetic-art > .animated-pet { width: 100% !important; max-width: 240px; height: 200px !important; }
+.pet-accessory { position: absolute; z-index: 2; pointer-events: none; width: 42px; height: 32px; bottom: 21%; left: 50%; transform: translateX(-50%); }
+.pet-accessory svg { width: 100%; height: 100%; }
+.pet-accessory-sparkles { top: 8%; right: 8%; left: auto; bottom: auto; transform: none; }
+.quiz-question-title { margin-top: 22px !important; overflow-wrap: anywhere; }
+.learning-answers { min-width: 0; border: 0; padding: 0; }
+.learning-answers label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.learning-answers input[type="radio"] { width: auto; flex-shrink: 0; margin: 0; }
+.quiz-history { margin-top: 22px; }
+.quiz-history ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.quiz-history li + li { border-top: 1px solid var(--line); }
+.quiz-history a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 10px 0; color: var(--ink); font-size: .8rem; text-decoration: none; }
+.quiz-history strong { min-width: 0; overflow-wrap: anywhere; }
+.quiz-history a span { flex-shrink: 0; color: var(--violet); font-size: .7rem; }
+.pets-page .pet-hero-card.pet-theme-sky { background-image: linear-gradient(90deg, rgba(173, 220, 255, .35), rgba(210, 239, 255, .7)), url("../assets/pets/cozy-study-room.png"); }
+.pets-page .pet-hero-card.pet-theme-rose { background-image: linear-gradient(90deg, rgba(255, 190, 212, .35), rgba(255, 222, 234, .7)), url("../assets/pets/cozy-study-room.png"); }
+.dashboard-page .pet-card-art { position: relative; }
+.dashboard-page .pet-card-art .pet-accessory { width: 28px; height: 22px; bottom: 18%; }
+.dashboard-page .active-pet-card.pet-theme-sky { background-image: linear-gradient(90deg, rgba(173, 220, 255, .35), rgba(210, 239, 255, .7)), url("../assets/pets/cozy-study-room.png"); }
+.dashboard-page .active-pet-card.pet-theme-rose { background-image: linear-gradient(90deg, rgba(255, 190, 212, .35), rgba(255, 222, 234, .7)), url("../assets/pets/cozy-study-room.png"); }

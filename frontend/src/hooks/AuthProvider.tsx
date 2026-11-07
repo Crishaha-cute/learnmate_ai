@@ -14,7 +14,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(err instanceof ApiError && err.status === 401 ? "" : err instanceof Error ? err.message : "Could not check your session.");
     } finally { setLoading(false); }
   }, []);
-  const refreshUser = async () => { setLoading(true); setError(""); await restoreUser(); };
+  const refreshUser = useCallback(async () => { setLoading(true); setError(""); await restoreUser(); }, [restoreUser]);
   useEffect(() => {
     let active = true;
     void request<AuthUser>("/api/user").then(current => {

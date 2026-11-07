@@ -1,34 +1,36 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { useSearchParams } from "react-router-dom";
-import { ArrowRight, Check, CheckCheck, ChevronLeft, ChevronRight, CircleHelp, Ellipsis, FileText, FileUp, ListOrdered, Search, ShieldCheck, Sparkles, Type, X } from "lucide-react";
-import { AnimatedPet } from "../components/AnimatedPet";
-import { LegacyLibrary } from "../components/LegacyLibrary";
-import { MaterialReader } from "../components/StudyLibrary";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, Check, CheckCheck, ChevronLeft, FileText, FileUp, ListOrdered, ShieldCheck, Sparkles, Type, X } from "lucide-react";
 import { Modal } from "../components/Modal";
-import { PetPracticeQuiz } from "../components/PetPracticeQuiz";
 import { useDemo } from "../hooks/useDemo";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { ApiError } from "../services/api";
-import { createMaterial, getMaterial, listMaterials, listSubjects } from "../services/library";
+import { createMaterial, getMaterial } from "../services/library";
 import { quizFormats, readQuizSetup, saveQuizSetup } from "../services/quizSetup";
-import type { LibraryPage, StudyMaterial, Subject } from "../types/library";
+import type { StudyMaterial } from "../types/library";
 import type { QuizDifficulty, QuizFormat } from "../types/quizSetup";
 import "../styles/quizzes.css";
+import { generateQuiz, aiError } from "../services/ai";
+import { QuizHistory } from "../components/QuizHistory";
 
-const formatIcons = { enumeration: ListOrdered, true_false: CheckCheck, identification: Type };
+const formatIcons = { enumeration: ListOrdered, true_false: CheckCheck, identification: Type, multiple_choice: CheckCheck };
 const errorMessage = (error: unknown) => error instanceof ApiError && Object.keys(error.errors).length ? Object.values(error.errors).flat().join(" ") : error instanceof Error ? error.message : "Something went wrong. Please try again.";
 
 export function QuizzesPage() {
   const { profile } = useDemo();
+  const navigate = useNavigate();
   const { refreshMaterials } = useWorkspace();
   const [params, setParams] = useSearchParams();
   const [initial] = useState(() => {
     const saved = readQuizSetup(profile.email);
     const requested = Number(params.get("document"));
-    return { ...saved, materialId: Number.isSafeInteger(requested) && requested > 0 ? requested : saved.materialId };
+    const fromDocuments = Number.isSafeInteger(requested) && requested > 0;
+    return { ...saved, materialId: fromDocuments ? requested : saved.materialId, fromDocuments };
   });
   const [source, setSource] = useState<StudyMaterial | null>(null);
-  const [format, setFormat] = useState<QuizFormat | null>(initial.format);
+  const [formats, setFormats] = useState<QuizFormat[]>(initial.formats ?? (initial.format ? [initial.format] : []));
+  const format = formats[0] ?? null;
+  const [generating, setGenerating] = useState(false);
   const [difficulty, setDifficulty] = useState<QuizDifficulty>(initial.difficulty);
   const [itemCount, setItemCount] = useState(String(initial.itemCount));
   const [setupStep, setSetupStep] = useState<"type" | "settings" | null>(null);
@@ -38,45 +40,19 @@ export function QuizzesPage() {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [revision, setRevision] = useState(0);
-  const [documents, setDocuments] = useState<LibraryPage | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [listError, setListError] = useState("");
-  const [details, setDetails] = useState<number | null>(null);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [sampleOpen, setSampleOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
     if (initial.materialId) getMaterial(initial.materialId)
-      .then(response => { if (active) setSource(response.data); })
+      .then(response => { if (active) { setSource(response.data); if (initial.fromDocuments) setSetupStep("type"); } })
       .catch(err => { if (active) setError(err instanceof ApiError && err.status === 404 ? "Your previous document is no longer available. Upload or choose another one." : errorMessage(err)); })
       .finally(() => { if (active) setRestoring(false); });
     return () => { active = false; };
-  }, [initial.materialId]);
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      setLoading(true); setListError("");
-      listMaterials({ search: query, page, per_page: 6 }, controller.signal)
-        .then(response => { if (!controller.signal.aborted) { if (page > response.meta.last_page) setPage(response.meta.last_page); else setDocuments(response); } })
-        .catch(err => { if (!controller.signal.aborted) setListError(errorMessage(err)); })
-        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    }, 200);
-    return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [query, page, revision]);
-  useEffect(() => {
-    if (!details) return;
-    let active = true;
-    listSubjects().then(response => { if (active) setSubjects(response.data); }).catch(err => { if (active) setError(errorMessage(err)); });
-    return () => { active = false; };
-  }, [details]);
+  }, [initial.materialId, initial.fromDocuments]);
   const remember = (materialId: number | null, nextFormat: QuizFormat | null) => {
     const count = Number(itemCount);
-    try { saveQuizSetup(profile.email, { materialId, format: nextFormat, difficulty, itemCount: Number.isInteger(count) && count >= 1 && count <= 100 ? count : initial.itemCount }); return true; }
+    try { saveQuizSetup(profile.email, { materialId, format: nextFormat, formats, difficulty, itemCount: Number.isInteger(count) && count >= 1 && count <= 30 ? count : initial.itemCount }); return true; }
     catch { setError("Your choices could not be remembered. Keep this page open to continue."); return false; }
   };
   const chooseSource = (material: StudyMaterial) => {
@@ -93,7 +69,7 @@ export function QuizzesPage() {
     try {
       const body = new FormData(); body.set("title", file.name.replace(/\.[^.]+$/, "").trim().slice(0, 200) || "Untitled document"); body.set("type", type); body.set("file", file);
       const response = await createMaterial(body);
-      chooseSource(response.data); setPage(1); setRevision(value => value + 1); void refreshMaterials();
+      chooseSource(response.data); void refreshMaterials();
     } catch (err) { setError(errorMessage(err)); }
     finally { uploadLock.current = false; setUploading(false); if (inputRef.current) inputRef.current.value = ""; }
   };
@@ -104,16 +80,15 @@ export function QuizzesPage() {
     void upload(event.dataTransfer.files[0]);
   };
   const clearSource = () => { setSource(null); setError(""); setParams({}, { replace: true }); remember(null, format); setStatus("Document selection cleared. Your uploaded file is still saved."); };
-  const changed = (message: string) => {
-    setStatus(message); setRevision(value => value + 1); void refreshMaterials();
-    if (source?.id === details) {
-      if (message === "Material deleted.") { clearSource(); setStatus("Document deleted. Choose another source for your quiz."); }
-      else void getMaterial(source.id).then(response => setSource(response.data)).catch(err => setError(errorMessage(err)));
-    }
+  const selectedFormat = formats.length ? { title: quizFormats.filter(item => formats.includes(item.id)).map(item => item.title).join(", ") } : null;
+  const generate = async () => {
+    if (!source || generating || !formats.length) return;
+    setGenerating(true); setError("");
+    try { const response = await generateQuiz(source.id, formats, difficulty, Number(itemCount)); navigate(`/quiz/${response.data.session_id}`); }
+    catch (err) { setError(aiError(err)); } finally { setGenerating(false); }
   };
-  const selectedFormat = quizFormats.find(item => item.id === format);
   return <div className="page quiz-page">
-    <header className="quiz-page-header"><div><h1>Create a quiz</h1></div><button className="quiz-help-button" onClick={() => setSampleOpen(true)}><CircleHelp aria-hidden="true" /><span>Sample</span></button></header>
+    <header className="quiz-page-header"><div><h1>Create a quiz</h1></div><Link className="text-action" to="/learning">Saved sessions</Link></header>
     <div className="quiz-workspace">
       <div className="quiz-main">
         <section className="quiz-panel" id="upload" aria-labelledby="quiz-source-heading">
@@ -125,6 +100,7 @@ export function QuizzesPage() {
             <button className="quiz-upload-button" disabled={uploading || restoring} onClick={() => inputRef.current?.click()}><FileUp aria-hidden="true" />{uploading ? "Uploading…" : "Upload"}</button>
             <span className="quiz-file-hint">TXT: UTF-8, max 1 MB text.</span>
           </div>
+          <Link className="quiz-saved-source" to="/documents?for=quiz">{source ? "Change document" : "Choose document"}</Link>
           {restoring && <p className="quiz-inline-status" role="status">Restoring...</p>}
           {source && <div className="quiz-selected-source"><span className="quiz-document-icon"><FileText aria-hidden="true" /></span><div><span>SELECTED</span><strong>{source.title}</strong><small>{source.type.toUpperCase()}{source.file_size ? ` · ${(source.file_size / 1024).toFixed(1)} KB` : ""}</small></div><button className="icon-button" disabled={uploading} aria-label="Clear document selection" onClick={clearSource}><X aria-hidden="true" /></button></div>}
           {error && <p className="form-error" role="alert">{error}</p>}
@@ -133,16 +109,10 @@ export function QuizzesPage() {
         </section>
 
       </div>
-      <aside className="quiz-summary quiz-panel" aria-labelledby="quiz-summary-heading"><div className="quiz-summary-top"><span className="quiz-summary-icon"><Sparkles aria-hidden="true" /></span><span>SETUP</span></div><h2 id="quiz-summary-heading">Quiz setup</h2><dl><div><dt>Document</dt><dd>{source?.title ?? "Not selected"}</dd></div><div><dt>Quiz type</dt><dd>{selectedFormat?.title ?? "Not selected"}</dd></div><div><dt>Difficulty</dt><dd className="quiz-difficulty-value">{difficulty}</dd></div><div><dt>Questions</dt><dd>{itemCount || "Not selected"}</dd></div></dl><button className="secondary-button full-button quiz-setup-button" disabled={!source || uploading || restoring} onClick={() => setSetupStep("type")}>{selectedFormat ? "Edit setup" : "Set up"}<ArrowRight aria-hidden="true" /></button><button className="quiz-generate-button" disabled aria-describedby="quiz-availability"><Sparkles aria-hidden="true" />Generate quiz<ArrowRight aria-hidden="true" /></button><p id="quiz-availability" className="quiz-availability">Generation unavailable. Setup only.</p><div className="quiz-companion"><AnimatedPet species={profile.petSpecies ?? "dragon"} animation={format && source ? "happy" : "studying"} size={76} /><div><strong>{profile.petName}</strong><span>Study buddy</span></div></div></aside>
+      <aside className="quiz-summary quiz-panel" aria-labelledby="quiz-summary-heading"><div className="quiz-summary-top"><span className="quiz-summary-icon"><Sparkles aria-hidden="true" /></span><span>SETUP</span></div><h2 id="quiz-summary-heading">Quiz setup</h2><dl><div><dt>Document</dt><dd>{source?.title ?? "Not selected"}</dd></div><div><dt>Quiz type</dt><dd>{selectedFormat?.title ?? "Not selected"}</dd></div><div><dt>Difficulty</dt><dd className="quiz-difficulty-value">{difficulty}</dd></div><div><dt>Questions</dt><dd>{itemCount || "Not selected"}</dd></div></dl><button className="secondary-button full-button quiz-setup-button" disabled={!source || uploading || restoring} onClick={() => setSetupStep("type")}>{selectedFormat ? "Edit setup" : "Set up"}<ArrowRight aria-hidden="true" /></button><button className="quiz-generate-button" disabled={!source || !formats.length || generating || uploading || restoring} onClick={() => void generate()} aria-describedby="quiz-availability"><Sparkles aria-hidden="true" />{generating ? "Generating…" : "Generate quiz"}<ArrowRight aria-hidden="true" /></button><p id="quiz-availability" className="quiz-availability">Uses your selected document with Gemini.</p></aside>
     </div>
-    <section className="quiz-documents quiz-panel" id="documents" aria-labelledby="quiz-documents-heading"><div className="quiz-documents-heading"><div><h2 id="quiz-documents-heading">Documents</h2></div><span className="quiz-document-count">{documents?.meta.total ?? 0} saved</span></div><div className="quiz-document-search"><Search aria-hidden="true" /><input aria-label="Search saved documents" placeholder="Search documents by title" maxLength={200} value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} /></div>
-      {loading && <p className="quiz-inline-status" role="status">Loading...</p>}{listError && <p className="form-error" role="alert">{listError} <button className="text-action" onClick={() => setRevision(value => value + 1)}>Retry</button></p>}
-      {!loading && !listError && <>{documents?.data.length ? <ul className="quiz-document-list">{documents.data.map(item => <li key={item.id} className={source?.id === item.id ? "is-selected" : ""}><button className="quiz-document-select" disabled={uploading || restoring} onClick={() => chooseSource(item)} aria-label={`Use ${item.title} for a quiz`} aria-pressed={source?.id === item.id}><span className="quiz-document-icon"><FileText aria-hidden="true" /></span><span><strong>{item.title}</strong><small>{item.type.toUpperCase()} · {new Date(item.created_at).toLocaleDateString()}</small></span>{source?.id === item.id ? <Check aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}</button><button className="quiz-document-details icon-button" aria-label={`Details for ${item.title}`} onClick={() => setDetails(item.id)}><Ellipsis aria-hidden="true" /></button></li>)}</ul> : <div className="quiz-documents-empty"><FileText aria-hidden="true" /><h3>{query ? "No matching documents" : "No documents yet"}</h3><p>{query ? "Try a different title." : "Upload a PDF or TXT."}</p></div>}
-      {Boolean(documents?.meta.total) && <nav className="quiz-pagination" aria-label="Document pages"><span>Page {documents?.meta.current_page} of {documents?.meta.last_page}</span><div><button className="icon-button" aria-label="Previous documents" disabled={page <= 1} onClick={() => { setLoading(true); setPage(value => value - 1); }}><ChevronLeft /></button><button className="icon-button" aria-label="Next documents" disabled={page >= (documents?.meta.last_page ?? 1)} onClick={() => { setLoading(true); setPage(value => value + 1); }}><ChevronRight /></button></div></nav>}</>}
-      <LegacyLibrary />
-    </section>
     <p className="sr-only" role="status" aria-live="polite">{status}</p>
-    {details && <MaterialReader id={details} subjects={subjects} onClose={() => setDetails(null)} onChanged={changed} onUseForQuiz={material => { chooseSource(material); setDetails(null); }} />}
+    <QuizHistory />
     {setupStep && source && <Modal key={setupStep} title={setupStep === "type" ? "Quiz type" : "Quiz settings"} onClose={() => setSetupStep(null)}>
       <div className="quiz-setup-dialog">
         <p className="quiz-setup-step">STEP {setupStep === "type" ? "1" : "2"} OF 2</p>
@@ -151,25 +121,25 @@ export function QuizzesPage() {
 
           <div className="quiz-formats quiz-modal-formats">{quizFormats.map(item => {
             const Icon = formatIcons[item.id];
-            return <button type="button" key={item.id} className={`quiz-format-card${format === item.id ? " is-selected" : ""}`} aria-pressed={format === item.id} onClick={() => { setFormat(item.id); remember(source.id, item.id); setSetupStep("settings"); }}>
-              <span className="quiz-format-top"><span className="quiz-format-icon"><Icon aria-hidden="true" /></span><span className="quiz-format-check" aria-hidden="true">{format === item.id && <Check />}</span></span>
+            return <button type="button" key={item.id} className={`quiz-format-card${formats.includes(item.id) ? " is-selected" : ""}`} aria-pressed={formats.includes(item.id)} onClick={() => setFormats(current => current.includes(item.id) ? current.filter(value => value !== item.id) : [...current, item.id])}>
+              <span className="quiz-format-top"><span className="quiz-format-icon"><Icon aria-hidden="true" /></span><span className="quiz-format-check" aria-hidden="true">{formats.includes(item.id) && <Check />}</span></span>
               <strong>{item.title}</strong><span className="quiz-format-description">{item.description}</span>
             </button>;
           })}</div>
+          <div className="dialog-actions"><button className="primary-button" disabled={!formats.length} onClick={() => setSetupStep("settings")}>Continue<ArrowRight aria-hidden="true" /></button></div>
         </> : <form className="standard-form" onSubmit={event => {
           event.preventDefault();
           const count = Number(itemCount);
-          if (!format || !Number.isInteger(count) || count < 1 || count > 100) return;
-          const saved = remember(source.id, format); setItemCount(String(count)); setSetupStep(null); setStatus(saved ? "Quiz setup saved. Quiz generation is not connected yet." : "Quiz setup is ready for this visit, but could not be remembered.");
+          if (!format || !Number.isInteger(count) || count < formats.length || count > 30) return;
+          const saved = remember(source.id, format); setItemCount(String(count)); setSetupStep(null); setStatus(saved ? "Quiz setup saved." : "Quiz setup is ready for this visit, but could not be remembered.");
         }}>
           <p>{selectedFormat?.title}</p>
           <fieldset className="quiz-difficulty-options"><legend>Difficulty</legend>{(["easy", "medium", "hard"] as const).map(level => <label key={level} className={difficulty === level ? "is-selected" : ""}><input type="radio" name="quiz-difficulty" value={level} checked={difficulty === level} onChange={() => setDifficulty(level)} /><span>{level}</span></label>)}</fieldset>
-          <label>Questions<input type="number" required min={1} max={100} step={1} value={itemCount} onChange={event => setItemCount(event.target.value)} aria-describedby="quiz-item-count-hint" /><small id="quiz-item-count-hint">1-100 questions.</small></label>
+          <label>Questions<input type="number" required min={Math.max(1, formats.length)} max={30} step={1} value={itemCount} onChange={event => setItemCount(event.target.value)} aria-describedby="quiz-item-count-hint" /><small id="quiz-item-count-hint">Up to 30; at least one per type.</small></label>
           <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSetupStep("type")}><ChevronLeft aria-hidden="true" />Back</button><button className="primary-button" type="submit">Save<Check aria-hidden="true" /></button></div>
-          <p className="storage-note">Generation unavailable. Setup only.</p>
+          <p className="storage-note">Uses your selected document with Gemini.</p>
         </form>}
       </div>
     </Modal>}
-    {sampleOpen && <Modal title="Sample" onClose={() => setSampleOpen(false)}><PetPracticeQuiz /></Modal>}
   </div>;
 }

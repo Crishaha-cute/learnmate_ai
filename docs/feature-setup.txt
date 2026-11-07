@@ -1,0 +1,75 @@
+LearnMate AI - AI, rewards, cosmetics, and email setup
+
+1. Gemini (server only)
+Edit backend/.env and replace the placeholder:
+GEMINI_API_KEY=your_real_google_ai_studio_key
+GEMINI_MODEL=gemini-3.8-flash
+Never put this key in a VITE_ variable, frontend code, or a commit.
+Choose another supported Gemini model through GEMINI_MODEL if required by your account.
+
+2. Email delivery
+The default MAIL_MAILER=log writes mail locally; it does not deliver to inboxes.
+For real delivery, configure your SMTP provider in backend/.env:
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=your_smtp_username
+MAIL_PASSWORD=your_smtp_password
+MAIL_FROM_ADDRESS=no-reply@your-verified-domain.example
+MAIL_FROM_NAME="LearnMate AI"
+Keep FRONTEND_URL pointed at the React origin, using localhost consistently in development.
+Reset and verification email links return to the React frontend. Verification requires signing in.
+
+3. Apply configuration
+From backend:
+php artisan config:clear
+php artisan migrate
+The new feature migration is additive. It restores password_reset_tokens, adds saved quizzes,
+reward claims, cosmetics ownership, coins, and reward XP. It does not remove existing user data.
+This migration has already been applied to the local workspace database during implementation.
+
+4. Workflows
+- Quizzes: choose/upload a document, select one or several quiz types, set difficulty/count, Generate.
+- Generated quizzes: save an answer or use Next/Previous before leaving; saved sessions and results
+  are accessible from Quizzes. Laravel grades answers and retains results privately.
+- Flashcards: Generate with AI, select a document, choose count. Saved cards use the existing review flow.
+- Assistant: ask a question, optionally selecting a document. Keyword search is still available.
+- Floating chat: uses the same authenticated Gemini tutor, including recent conversation context.
+- Documents: open a PDF and use Extract scanned text for OCR. The original file is preserved.
+- Profile: request email verification. Sign in after using a password-reset link.
+- Daily tasks: only qualifying server activity unlocks coin claims; repeated claims do not pay twice.
+- My Pet > Style: unlock and equip saved themes/accessories using earned coins.
+
+5. Limits and behavior
+- AI receives the selected document (or retrieved text from up to three owned documents) only when
+  a student requests an AI action. Scanned-text extraction sends the selected original PDF to Gemini.
+- Quiz/flashcard generation uses the first 40,000 characters of extracted text, up to 30 items per request.
+- Generated answer keys and explanations are hidden until quiz submission. Text answers use normalized
+  exact matching against generated accepted answers; enumeration accepts comma/newline-separated terms.
+- AI output is validated before saving. Missing credentials, blocked/truncated responses, invalid output,
+  provider errors, and unreadable PDFs produce errors rather than sample success data.
+- OCR output is bounded by the provider output budget and a 1 MB storage limit. Split large scans if needed.
+- Laravel/provider request timeout is 90 seconds; the frontend allows 120 seconds. Configure the hosting
+  server/PHP request timeout accordingly for longer AI requests.
+- AI-generated content can need review. Verified rewards validate completion and ownership, not factual
+  correctness of the generated teaching material.
+- Pet XP: 5 per qualifying flashcard review, 10 per material review, 20 per completed quiz, capped at 150/day.
+  Existing completion identities prevent paying duplicate reviews. Each 100 XP advances one level.
+- Daily coins: upload 10, create flashcards 10, review three distinct cards 20, complete a quiz 20.
+- Reward windows reset in the fixed server reward timezone (Asia/Manila by default in config/rewards.php),
+  so changing the student's calendar timezone cannot reset claims or the XP cap.
+- Themes: Lavender free, Rose/Sky 20 coins. Accessories: Ribbon 40, Sparkles 60. Owned items equip for free.
+- Previous browser-only demo claims are preserved locally and are not converted into verified server coins.
+
+6. Validation
+Automated tests simulate Gemini responses and mail notifications; they do not validate live key access,
+provider quotas, OCR accuracy, or SMTP inbox delivery. Add real credentials before checking those services.
+Windows CLI test command (when SQLite extensions are not enabled in php.ini):
+php -d extension=pdo_sqlite -d extension=sqlite3 artisan test --compact
+Frontend checks: npm.cmd run build; npm.cmd run lint (from frontend).
+
+Provider references
+https://ai.google.dev/api/generate-content
+https://ai.google.dev/gemini-api/docs/structured-output
+https://ai.google.dev/gemini-api/docs/document-processing
+https://aistudio.google.com/docs/models/gemini-3.8-flash

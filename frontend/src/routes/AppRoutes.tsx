@@ -2,7 +2,12 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../layouts/AppShell";
 import { AuthPage } from "../pages/AuthPage";
 import { DashboardPage } from "../pages/DashboardPage";
-import { ProfilePage, SettingsPage } from "../pages/FeaturePages";
+import { DocumentsPage } from "../pages/DocumentsPage";
+import { LearningPage } from "../pages/LearningPage";
+import { LearningSessionPage } from "../pages/LearningSessionPage";
+import { GeneratedQuizPage } from "../pages/GeneratedQuizPage";
+import { PasswordRecoveryPage, VerifyEmailPage } from "../pages/RecoveryPages";
+import { LeaderboardPage, ProfilePage, SettingsPage } from "../pages/FeaturePages";
 import { QuizzesPage } from "../pages/QuizzesPage";
 import { ChoosePetPage, NamePetPage } from "../pages/PetSetupPages";
 import { PetsPage } from "../pages/PetsPage";
@@ -31,7 +36,8 @@ export function AppRoutes() {
  return <Routes>
   <Route path="/" element={<SplashPage />} /><Route path="/welcome" element={<LandingPage />} /><Route path="/onboarding" element={<OnboardingPage />} />
   <Route path="/login" element={<AuthPage key="login" mode="login" />} /><Route path="/register" element={<AuthPage key="register" mode="register" />} /><Route path="/choose-pet" element={<ChoosePetPage />} /><Route path="/name-pet" element={<NamePetPage />} />
-  <Route element={<ProtectedShell />}><Route path="/dashboard" element={<DashboardPage />} /><Route path="/materials" element={<Navigate to="/quizzes" replace />} /><Route path="/pets" element={<PetsPage />} /><Route path="/quizzes" element={<QuizzesPage />} /><Route path="/flashcards" element={<FlashcardsPage />} /><Route path="/tutor" element={<StudyAssistantPage />} /><Route path="/progress" element={<ProgressPage />} /><Route path="/profile" element={<ProfilePage />} /><Route path="/settings" element={<SettingsPage />} /></Route>
+  <Route element={<ProtectedShell />}><Route path="/quiz/:sessionId" element={<GeneratedQuizPage />} /><Route path="/learning" element={<LearningPage />} /><Route path="/learning/:sessionId" element={<LearningSessionPage />} /><Route path="/dashboard" element={<DashboardPage />} /><Route path="/documents" element={<DocumentsPage />} /><Route path="/materials" element={<Navigate to="/documents" replace />} /><Route path="/pets" element={<PetsPage />} /><Route path="/quizzes" element={<QuizzesPage />} /><Route path="/leaderboard" element={<LeaderboardPage />} /><Route path="/flashcards" element={<FlashcardsPage />} /><Route path="/tutor" element={<StudyAssistantPage />} /><Route path="/progress" element={<ProgressPage />} /><Route path="/profile" element={<ProfilePage />} /><Route path="/settings" element={<SettingsPage />} /></Route>
   <Route path="*" element={<Navigate to="/" replace />} />
+  <Route path="/forgot-password" element={<PasswordRecoveryPage />} /><Route path="/reset-password" element={<PasswordRecoveryPage reset />} /><Route path="/verify-email" element={<VerifyEmailPage />} />
  </Routes>;
 }

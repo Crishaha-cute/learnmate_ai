@@ -1,0 +1,46 @@
+.dragon-progress {
+  position: relative;
+  width: min(240px, 100%);
+  height: 58px;
+  margin: .65rem auto 0;
+}
+.dragon-progress-track {
+  position: absolute;
+  right: 0;
+  bottom: 9px;
+  left: 0;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e9e1fb;
+}
+.dragon-progress-track span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a984f8, #6d3ceb);
+  animation: dragon-progress-fill 1.8s ease-in-out infinite;
+}
+.dragon-progress-runner {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 48px;
+  animation: dragon-progress-run 1.8s ease-in-out infinite;
+}
+@keyframes dragon-progress-run {
+  0%, 100% { left: 0; transform: translateX(0); }
+  50% { left: 100%; transform: translateX(-100%); }
+}
+@keyframes dragon-progress-fill {
+  0%, 100% { width: 8%; }
+  50% { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dragon-progress-runner, .dragon-progress-track span { animation: none; }
+  .dragon-progress-track span { width: 100%; }
+}

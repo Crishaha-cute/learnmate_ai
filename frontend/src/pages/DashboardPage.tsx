@@ -1,49 +1,47 @@
-import { Bell, BookOpen, FileUp, Bot, Brain, ChevronRight, Flame, Layers3, Medal, Target } from "lucide-react";
+import { Bell, FileUp, Bot, Brain, Flame, Layers3, Medal, Target } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Modal } from "../components/Modal";
 import { AnimatedPet } from "../components/AnimatedPet";
+import { PetAccessory } from "../components/PetCosmetics";
 
 import { DailyTasks, CoinBalance } from "../components/DailyTasks";
-import { dailyTaskDefinitions, getDailyTasks } from "../services/dailyTasks";
+import { dailyTaskDefinitions } from "../services/dailyTasks";
 import { ProgressBar } from "../components/ProgressBar";
 import { getPet } from "../data/pets";
 import { useDemo } from "../hooks/useDemo";
 import { useWorkspace } from "../hooks/useWorkspace";
-import { studyStreak } from "../services/workspace";
 import "../styles/dashboard.css";
 
-const actions = [{ to: "/quizzes", label: "Create quiz", icon: Brain }, { to: "/quizzes#documents", label: "Documents", icon: FileUp }, { to: "/flashcards", label: "Flashcards", icon: Layers3 }, { to: "/tutor", label: "Assistant", icon: Bot }];
+const actions = [{ to: "/quizzes", label: "Create quiz", icon: Brain }, { to: "/documents", label: "Documents", icon: FileUp }, { to: "/flashcards", label: "Flashcards", icon: Layers3 }, { to: "/tutor", label: "Assistant", icon: Bot }];
 
 function Notifications() {
-  const { workspace } = useWorkspace();
-  const remaining = getDailyTasks(workspace).filter(task => !task.completed).length;
+  const { workspace, rewards } = useWorkspace();
+  const remaining = rewards?.tasks.filter(task => !task.completed).length ?? 0;
   return <details className="dashboard-notifications">
     <summary className="icon-button" aria-label="Notifications"><Bell aria-hidden="true" /></summary>
     <section className="notification-panel" aria-label="Notifications"><h2>Notifications</h2>
-      {workspace.reminders ? <><p>{remaining ? remaining + " tasks left." : "Tasks complete. Rewards ready!"}</p><Link className="text-action" to="/progress">View progress</Link></> : <><p>No notifications yet.</p><Link className="text-action" to="/settings">Reminders</Link></>}
+      {workspace.reminders ? <><p>{!rewards ? "Loading tasks…" : remaining ? remaining + " tasks left." : "Tasks complete. Rewards ready!"}</p><Link className="text-action" to="/progress">View progress</Link></> : <><p>No notifications yet.</p><Link className="text-action" to="/settings">Reminders</Link></>}
     </section>
   </details>;
 }
 
 export function DashboardPage() {
-  const { profile } = useDemo();
-  const { workspace, libraryLoading, libraryError, refreshMaterials } = useWorkspace();
+  const { profile, pet } = useDemo();
+  const { workspace, calendar, rewards } = useWorkspace();
   const { hash } = useLocation();
   const navigate = useNavigate();
   const tasksOpen = hash === "#daily-tasks";
   const firstName = profile.fullName.trim().split(/\s+/)[0] || "Learner";
   const species = getPet(profile.petSpecies).label;
-  const completedTasks = getDailyTasks(workspace).filter(task => task.completed).length;
+  const completedTasks = rewards?.tasks.filter(task => task.completed).length ?? 0;
   const date = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date());
-  const recent = workspace.materials.slice(0, 3);
   return <div className="page dashboard-page">
     <header className="mobile-page-header"><div><span>Welcome,</span><h1>{firstName}!</h1></div><div className="dashboard-header-actions"><CoinBalance /><Notifications /></div></header>
     <div className="desktop-page-heading"><div><p>{date}</p><h1>Welcome, {firstName}</h1></div><div className="dashboard-header-actions"><CoinBalance /><Notifications /></div></div>
     <section className="dashboard-grid"><div className="dashboard-main">
-      <Link className="active-pet-card" to="/pets" aria-label={`View ${profile.petName} on My Pet`}><div className="pet-card-art"><AnimatedPet species={profile.petSpecies ?? "dragon"} size="100%" /></div><div className="pet-card-copy"><span>YOUR PET</span><h2>{profile.petName}</h2><p>{species} · Level {profile.level}</p><div className="xp-row"><ProgressBar value={profile.xp} label="Pet XP" /><strong>{profile.xp} / 100 XP</strong></div></div></Link>
-      <div className="stat-grid"><article><span className="stat-icon fire"><Flame /></span><div><strong>{studyStreak(workspace)} Days</strong><small>Study streak</small></div></article><button className="daily-tasks-trigger" type="button" aria-haspopup="dialog" aria-expanded={tasksOpen} onClick={() => navigate("#daily-tasks", { replace: true })}><span className="stat-icon target"><Target aria-hidden="true" /></span><span><strong>{completedTasks} / {dailyTaskDefinitions.length}</strong><small>Daily tasks</small></span></button></div>
+      <Link className={`active-pet-card pet-theme-${pet?.theme ?? "lavender"}`} to="/pets" aria-label={`View ${profile.petName} on My Pet`}><div className="pet-card-art"><AnimatedPet species={profile.petSpecies ?? "dragon"} size="100%" /><PetAccessory item={pet?.accessory} /></div><div className="pet-card-copy"><span>YOUR PET</span><h2>{profile.petName}</h2><p>{species} · Level {profile.level}</p><div className="xp-row"><ProgressBar value={profile.xp} label="Pet XP" /><strong>{profile.xp} / 100 XP</strong></div></div></Link>
+      <div className="stat-grid"><article><span className="stat-icon fire"><Flame /></span><div><strong>{calendar?.current_streak ?? "—"} Days</strong><small>Study streak</small></div></article><button className="daily-tasks-trigger" type="button" aria-haspopup="dialog" aria-expanded={tasksOpen} onClick={() => navigate("#daily-tasks", { replace: true })}><span className="stat-icon target"><Target aria-hidden="true" /></span><span><strong>{completedTasks} / {dailyTaskDefinitions.length}</strong><small>Daily tasks</small></span></button></div>
       <section><div className="section-heading"><h2>Quick actions</h2></div><div className="quick-grid">{actions.map(({ to, label, icon: Icon }) => <Link key={to} to={to}><span><Icon /></span>{label}</Link>)}</div></section>
-      <section><div className="section-heading"><h2>Documents</h2><Link to="/quizzes#documents">View all</Link></div>{libraryLoading ? <p role="status">Loading...</p> : libraryError ? <p className="form-error" role="alert">{libraryError} <button className="text-action" onClick={() => void refreshMaterials()}>Retry</button></p> : recent.length ? <div className="lesson-list">{recent.map(material => <Link to={`/quizzes?document=${encodeURIComponent(material.id.replace(/^material:/, ""))}`} key={material.id}><span className="folder-icon purple"><BookOpen /></span><div><strong>{material.title}</strong><small>{material.kind}</small></div><ChevronRight /></Link>)}</div> : <article className="challenge-card"><BookOpen /><h3>No documents yet</h3><p>Upload a lesson to begin.</p><Link to="/quizzes">Upload</Link></article>}</section>
     </div><aside className="dashboard-side">
       <section><div className="section-heading"><h2>Milestones</h2></div><article className="achievement-card"><Medal /><div><strong>{workspace.sessions.length ? "First review complete" : "No achievements yet"}</strong><small>{workspace.sessions.length ? workspace.sessions.length + " reviews recorded" : "Finish your first review."}</small></div></article></section>
     </aside></section>

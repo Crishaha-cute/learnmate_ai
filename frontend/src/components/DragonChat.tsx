@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { MessageCircle, Send, X } from "lucide-react";
+import { MessageCircle, X } from "lucide-react";
+import { AiAssistant } from "./AiAssistant";
 import { PetArtwork } from "./PetArtwork";
 import "./DragonChat.css";
 
-/** Chat shell only: no network requests, message submission, or generated replies. */
+/** Authenticated tutor; API credentials remain in Laravel. */
 export function DragonChat() {
   const [open, setOpen] = useState(false);
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -54,12 +55,8 @@ export function DragonChat() {
       </header>
       <div className="dragon-chat-body">
         <div className="dragon-chat-intro"><PetArtwork species="dragon" size="md" /><h3>Hi there!</h3></div>
-        <div className="dragon-chat-bubble"><p id={statusId}>Chat unavailable.</p></div>
-      </div>
-      <div className="dragon-chat-composer">
-        <label className="sr-only" htmlFor={`${panelId}-message`}>Message (currently unavailable)</label>
-        <textarea id={`${panelId}-message`} rows={2} disabled aria-describedby={statusId} placeholder="Chat unavailable" />
-        <button type="button" disabled aria-label="Send message (currently unavailable)"><Send aria-hidden="true" /></button>
+        <p id={statusId} className="storage-note">Ask about your lessons.</p>
+        <AiAssistant compact />
       </div>
     </section>}
     <button ref={launcherRef} type="button" className="dragon-chat-launcher" aria-label={open ? "Close dragon chat" : "Open dragon chat"} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => open ? close() : setOpen(true)}>

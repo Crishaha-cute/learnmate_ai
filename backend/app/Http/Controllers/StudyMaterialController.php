@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\StudyMaterial;
+use App\Services\LearningActivityRecorder;
 use App\Services\MaterialTextExtractor;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -109,7 +110,12 @@ class StudyMaterialController extends Controller
             $material = DB::transaction(function () use ($request, $attributes) {
                 $this->lockSubject($request, $attributes['subject_id']);
 
-                return $request->user()->studyMaterials()->create($attributes);
+                $material = $request->user()->studyMaterials()->create($attributes);
+                if (in_array($material->type, ['pdf', 'txt'], true)) {
+                    app(LearningActivityRecorder::class)->dailyTask($request->user(), 'add-material');
+                }
+
+                return $material;
             });
         } catch (\Throwable $exception) {
             if ($path) {

@@ -39,7 +39,10 @@ class SessionController extends Controller
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
-        return response()->json(['user' => $user->only(['id', 'name', 'email'])], 201);
+        try { $user->sendEmailVerificationNotification(); }
+        catch (\Throwable) { report(new \RuntimeException('Registration verification mail delivery failed.')); }
+
+        return response()->json(['user' => $user->only(['id', 'name', 'email', 'email_verified_at'])], 201);
     }
 
     public function login(Request $request): JsonResponse
@@ -59,7 +62,7 @@ class SessionController extends Controller
         }
         $request->session()->regenerate();
 
-        return response()->json(['user' => $request->user()->only(['id', 'name', 'email'])]);
+        return response()->json(['user' => $request->user()->only(['id', 'name', 'email', 'email_verified_at'])]);
     }
 
     public function logout(Request $request): Response

@@ -1,0 +1,7 @@
+.documents-page .page-heading { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.documents-page .document-library-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: white; }
+.documents-page .document-library-card .folder-card { width: 100%; min-width: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.documents-page .document-quiz-link { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: .65rem 1rem; border-top: 1px solid var(--line); color: var(--violet); font-size: var(--text-small); font-weight: 600; text-decoration: none; }
+.documents-page .document-quiz-link svg { width: 16px; height: 16px; }
+.documents-page .document-quiz-link:hover { background: #faf7ff; }
+.documents-page :is(button, a):focus-visible { outline: 3px solid var(--violet); outline-offset: -3px; }
