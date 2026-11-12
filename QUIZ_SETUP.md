@@ -10,8 +10,10 @@ empty states now point to the quiz workflow.
 1. Upload one PDF or TXT file, using Browse files or drag and drop. Existing server
    validation and private storage apply: maximum 10 MiB, non-empty files, actual MIME
    checks, bounded PDF extraction, and UTF-8 TXT content limited to 1,000,000 bytes.
-2. The saved document is selected automatically. Choose **Enumeration**, **True or
-   False**, or **Identification** using accessible radio cards.
+2. The saved document is selected automatically. Choose one or more question types:
+   **Multiple Choice**, **Enumeration**, **True or False**, or **Identification**.
+   Set a difficulty and question count (up to 30, with at least one question per
+   selected type).
 3. The setup summary reflects the real selected source and format. Only the source
    ID and format are remembered for this browser session under an account-specific
    sessionStorage key. No private text, credentials, scores, or questions are stored.
@@ -20,10 +22,15 @@ empty states now point to the quiz workflow.
    replacing the former study review action. Existing notes and earlier browser
    materials remain accessible; no existing records or files were removed.
 
-Quiz generation is **not connected**. Generate Quiz is disabled with an explanation;
-uploaded content is never represented as a completed quiz. The existing sample
-question remains available through Try a sample, clearly labeled as a fixed demo
-that awards no XP or coins. No AI provider calls or new backend endpoints were added.
+Quiz generation uses the selected document as server-side context for Gemini. It
+creates a private, persisted quiz session; answers are saved and graded on the
+server, and a completed generated quiz earns the existing completion reward. The
+browser receives neither answer keys nor provider credentials before completion.
+
+Set `GEMINI_API_KEY` in `backend/.env` to a Google AI Studio key before using this
+feature. Keep it server-side (never use a `VITE_` variable), then restart the Laravel
+server or clear its configuration cache. `GEMINI_MODEL` defaults to
+`gemini-3.8-flash`; change it only to a model available to that key/project.
 
 The removed study-review task is no longer offered. Four applicable daily tasks
 remain, with totals derived from the definitions (45 possible local demo coins).
@@ -31,8 +38,12 @@ Existing review history, coin claims, balances, accounts, and pets are preserved
 
 ## Implementation
 
-- `frontend/src/pages/QuizzesPage.tsx`: upload, source list, type selection, summary,
-  error/retry/loading states, sample entry, and existing source detail integration.
+- `frontend/src/pages/QuizzesPage.tsx`: upload, source list, type selection, settings,
+  generation loading/errors, and existing source detail integration.
+- `backend/app/Http/Controllers/AiLearningController.php`: validates an owned source,
+  requests structured Gemini output, validates it again, and stores the quiz/session.
+- `backend/app/Http/Controllers/GeneratedQuizSessionController.php`: serves private
+  sessions, saves answers, and performs server-side grading.
 - `frontend/src/styles/quizzes.css`: scoped lavender/white cards, restrained borders,
   responsive desktop summary, mobile stacking, focus styling, reduced-motion support.
 - `frontend/src/types/quizSetup.ts`, `services/quizSetup.ts`: explicit format types,

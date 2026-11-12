@@ -30,15 +30,50 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 php artisan key:generate
 # Ensure learnmate_ai exists and DB credentials in .env are correct first.
 php artisan migrate
-php artisan serve --host=localhost --port=8000
+# Bind Laravel to the network so the Vite proxy can serve phone requests.
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
 In a separate terminal:
 
 ```powershell
 cd C:/laragon/www/learnmate-ai/frontend
-npm.cmd run dev -- --host localhost --port 5173 --strictPort
+npm.cmd run dev:network
 ```
+
+Open `http://<your-computer-LAN-IP>:5173` on a phone connected to the same
+Wi-Fi network. Find the address with `ipconfig` (for example,
+`http://10.0.15.218:5173`). Windows Firewall must allow inbound TCP traffic
+for Node/Vite on port 5173. The phone should not use `localhost`, because that
+points to the phone itself.
+
+### ngrok access
+
+For access outside the local network, install and authenticate ngrok, then use
+three terminals:
+
+```powershell
+# Terminal 1 - backend
+cd C:\laragon\www\learnmate-ai\backend
+php artisan config:clear
+php artisan serve --host=0.0.0.0 --port=8000
+
+# Terminal 2 - frontend
+cd C:\laragon\www\learnmate-ai\frontend
+npm.cmd run dev:network
+
+# Terminal 3 - public HTTPS tunnel
+cd C:\laragon\www\learnmate-ai\frontend
+npm.cmd run tunnel
+```
+
+Set `LOCAL_NETWORK_ACCESS=true` in `backend/.env` before clearing the config.
+Then open the `https://*.ngrok-free.app` URL printed by ngrok. Vite serves the
+frontend and proxies `/backend` to Laravel, so only port 5173 needs to be
+tunneled. The tunnel command rewrites the public Host header for Vite. Do not
+tunnel port 8000 separately. Restart Vite after changing
+frontend settings and run `php artisan config:clear` after changing backend
+settings. Keep this local-only setting disabled in production.
 
 MySQL must be running in Laragon. This implementation created `learnmate_ai`
 when absent and ran only additive application migrations. No existing database
@@ -85,9 +120,10 @@ shared session domain when using subdomains, an exact FRONTEND_URL and matching
 SANCTUM_STATEFUL_DOMAINS. Use a dedicated database user and protected credentials.
 Secure session cookies cannot be used for ordinary HTTP local development.
 
-If the frontend is accessed through a LAN address, add that exact origin to
-FRONTEND_ADDITIONAL_ORIGINS and its host:port to SANCTUM_STATEFUL_DOMAINS, then
-run `php artisan config:clear`. Do not use wildcard origins. A missing stateful
+If the frontend is accessed through a LAN address, set
+`LOCAL_NETWORK_ACCESS=true` for local development, then run
+`php artisan config:clear`. This enables local-only origin and Sanctum matching
+for the phone's LAN origin. Do not enable it in production. A missing stateful
 frontend entry can allow POST /login to succeed while the next GET /api/pet or
 GET /api/user returns 401, redirecting the browser back to login. The local .env
 includes the network address used by the current dev server; update it if that

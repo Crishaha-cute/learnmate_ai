@@ -6,7 +6,7 @@ import { AnimatedPet } from "./AnimatedPet";
 import { useDemo } from "../hooks/useDemo";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { ApiError } from "../services/api";
-import { createMaterial, deleteMaterial, deleteSubject, getMaterial, materialFile, saveSubject, updateMaterial } from "../services/library";
+import { createMaterial, deleteMaterial, getMaterial, materialFile, saveSubject, updateMaterial } from "../services/library";
 import type { MaterialType, StudyMaterial, Subject } from "../types/library";
 import type { LearningSession } from "../types/progress";
 import { extractScannedText } from "../services/ai";
@@ -18,7 +18,7 @@ function errorText(error: unknown): string {
 }
 
 export function MaterialEditor({ initialType = "note", material, subjects, onClose, onSaved }: { initialType?: MaterialType; material?: StudyMaterial; subjects: Subject[]; onClose: () => void; onSaved: (material: StudyMaterial) => void }) {
-  const [type, setType] = useState<MaterialType>(material?.type ?? initialType);
+  const [type] = useState<MaterialType>(material?.type ?? initialType);
   const [title, setTitle] = useState(material?.title ?? "");
   const [content, setContent] = useState(material?.content ?? "");
   const [subject, setSubject] = useState(material?.subject_id ? String(material.subject_id) : "");
@@ -29,6 +29,7 @@ export function MaterialEditor({ initialType = "note", material, subjects, onClo
     event.preventDefault(); if (busy) return;
     setError("");
     if (!title.trim()) { setError("Enter a title."); return; }
+    if (!material && !subject) { setError("Choose a subject."); return; }
     if (type === "note" && !content.trim()) { setError("Write some notes first."); return; }
     if (!material && type !== "note" && (!file || !file.size || file.size > 10 * 1024 * 1024)) { setError("Choose a non-empty PDF or TXT file up to 10 MB."); return; }
     setBusy(true);
@@ -47,10 +48,9 @@ export function MaterialEditor({ initialType = "note", material, subjects, onClo
   };
   const form = <form className="standard-form" onSubmit={save} aria-busy={busy}>
     <fieldset className="library-fields" disabled={busy}>
-      {!material && <label>Type<select value={type} onChange={event => { setType(event.target.value as MaterialType); setFile(null); setError(""); }}><option value="note">Note</option><option value="pdf">PDF</option><option value="txt">TXT</option></select></label>}
       <label>Title<input required maxLength={200} value={title} onChange={event => setTitle(event.target.value)} /></label>
-      <label>Subject<select value={subject} onChange={event => setSubject(event.target.value)}><option value="">No subject</option>{subjects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      {type === "note" ? <label>Notes<textarea required maxLength={100000} rows={7} value={content} onChange={event => setContent(event.target.value)} /></label> : !material && <label>Document (maximum 10 MB)<input key={type} required type="file" accept={type === "pdf" ? ".pdf,application/pdf" : ".txt,text/plain"} onChange={event => setFile(event.target.files?.[0] ?? null)} /><small>{type === "txt" ? "UTF-8 text, max 1 MB." : "Scanned PDFs can use Gemini text extraction after upload."}</small></label>}
+      <label>Subject<select required={!material} value={subject} onChange={event => setSubject(event.target.value)}><option value="" disabled={Boolean(!material)}>{material ? "No subject" : "Choose a subject"}</option>{subjects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      {type === "note" ? <label>Notes<textarea required maxLength={100000} rows={7} value={content} onChange={event => setContent(event.target.value)} /></label> : !material && <label>Document (maximum 10 MB)<input key={type} required type="file" accept={type === "pdf" ? ".pdf,application/pdf" : ".txt,text/plain"} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>}
     </fieldset>
     {error && <p className="form-error" role="alert">{error}</p>}
     {busy && <p role="status">{file ? "Uploading..." : "Saving…"}</p>}
@@ -132,21 +132,14 @@ export function MaterialReader({ id, subjects, onClose, onChanged, onUseForQuiz 
   </Modal>;
 }
 
-export function SubjectManager({ subjects, onClose, onChanged }: { subjects: Subject[]; onClose: () => void; onChanged: () => void }) {
+export function SubjectManager({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
   const [name, setName] = useState("");
-  const [editing, setEditing] = useState<number | undefined>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submit = async (event: FormEvent) => {
     event.preventDefault(); if (busy) return; setBusy(true); setError("");
-    try { await saveSubject(name.trim(), editing); setName(""); setEditing(undefined); onChanged(); }
+    try { await saveSubject(name.trim()); setName(""); onChanged(); }
     catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   };
-  const remove = async (subject: Subject) => {
-    if (busy || !window.confirm(`Delete subject "${subject.name}"? Its materials will be kept without a subject.`)) return;
-    setBusy(true); setError("");
-    try { await deleteSubject(subject.id); if (editing === subject.id) { setEditing(undefined); setName(""); } onChanged(); }
-    catch (err) { setError(errorText(err)); } finally { setBusy(false); }
-  };
-  return <Modal title="Manage subjects" onClose={() => { if (!busy) onClose(); }}><form className="standard-form" onSubmit={submit}><label>{editing ? "Rename subject" : "New subject"}<input required maxLength={100} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label><div className="dialog-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving…" : editing ? "Save subject" : "Add subject"}</button>{editing && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setEditing(undefined); setName(""); }}>Cancel</button>}</div></form>{error && <p className="form-error" role="alert">{error}</p>}<ul className="subject-list">{subjects.map(subject => <li key={subject.id}><span>{subject.name}</span><button className="icon-button" disabled={busy} aria-label={`Rename ${subject.name}`} onClick={() => { setEditing(subject.id); setName(subject.name); }}><Pencil /></button><button className="icon-button danger-text" disabled={busy} aria-label={`Delete ${subject.name}`} onClick={() => remove(subject)}><Trash2 /></button></li>)}</ul>{!subjects.length && <p className="storage-note">No subjects yet. Subject is optional.</p>}</Modal>;
+  return <Modal title="Create subject" onClose={() => { if (!busy) onClose(); }}><form className="standard-form" onSubmit={submit}><label>New subject<input required maxLength={100} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label><div className="dialog-actions"><button className="primary-button subject-manager-submit" disabled={busy}>{busy ? "Saving…" : "Add subject"}</button></div></form>{error && <p className="form-error" role="alert">{error}</p>}</Modal>;
 }

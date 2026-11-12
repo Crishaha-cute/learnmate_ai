@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
-export function Modal({ title, onClose, children, animated = false }: { title: string; onClose: () => void; children: ReactNode; animated?: boolean }) {
+export function Modal({ title, onClose, children, animated = false, headerActions }: { title: string; onClose: () => void; children: ReactNode; animated?: boolean; headerActions?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const closing = useRef(false);
   const closeTimer = useRef<number | undefined>(undefined);
@@ -34,7 +34,7 @@ export function Modal({ title, onClose, children, animated = false }: { title: s
     };
   }, []);
   return <dialog ref={ref} className={`app-dialog${animated ? " task-dialog" : ""}`} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); requestClose(); }} onClick={event => { if (event.target === event.currentTarget) requestClose(); }} onAnimationEnd={event => { if (event.target === event.currentTarget && event.animationName === "task-dialog-out" && closing.current) finishClose(); }}>
-    <header><h2 id={titleId}>{title}</h2><button type="button" className="icon-button" onClick={requestClose} aria-label="Close dialog"><X /></button></header>
+    <header><h2 id={titleId}>{title}</h2><div className="dialog-header-actions">{headerActions}<button type="button" className="icon-button" onClick={requestClose} aria-label="Close dialog"><X /></button></div></header>
     {children}
   </dialog>;
 }

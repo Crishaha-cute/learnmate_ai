@@ -65,15 +65,15 @@ class GeneratedQuizSessionController extends Controller
                 $answers = $record->progress['answers'] ?? [];
                 $results = []; $score = 0;
                 foreach ($questions as $index => $question) {
-                    if (! isset($answers[$index]) || ! trim($answers[$index])) throw ValidationException::withMessages(['answers' => 'Answer every question before finishing.']);
+                    $answer = isset($answers[$index]) ? (string) $answers[$index] : '';
                     $normalize = fn ($value) => mb_strtolower(trim(preg_replace('/[^\pL\pN\s]/u', '', preg_replace('/\s+/u', ' ', $value))));
                     $expected = array_map($normalize, $question['answers']);
                     if ($question['type'] === 'enumeration') {
-                        $actual = array_values(array_unique(array_map($normalize, preg_split('/[,;\r\n]+/u', $answers[$index]))));
+                        $actual = array_values(array_unique(array_map($normalize, preg_split('/[,;\r\n]+/u', $answer))));
                         $correct = ! array_diff($expected, $actual) && ! array_diff($actual, $expected);
-                    } else $correct = in_array($normalize($answers[$index]), $expected, true);
+                    } else $correct = $answer !== '' && in_array($normalize($answer), $expected, true);
                     $score += (int) $correct;
-                    $results[] = ['correct' => $correct, 'answer' => $answers[$index], 'expected' => $question['answers'], 'explanation' => $question['explanation']];
+                    $results[] = ['correct' => $correct, 'answer' => $answer, 'expected' => $question['answers'], 'explanation' => $question['explanation']];
                 }
                 $record->update(['completed_at' => now(), 'result' => ['score' => $score, 'total' => count($questions), 'questions' => $results]]);
                 $recorder->completedSession($user, $record);

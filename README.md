@@ -172,21 +172,29 @@ Use two terminals. In the first:
 
 ```powershell
 cd C:\laragon\www\learnmate-ai\backend
-php artisan serve --host=127.0.0.1 --port=8000
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
 In the second:
 
 ```powershell
 cd C:\laragon\www\learnmate-ai\frontend
-npm.cmd run dev
+npm.cmd run dev:network
 ```
 
-Open **http://localhost:5173**. Vite proxies `/backend` requests to Laravel on 8000.
-Keep `localhost` consistent in the browser; avoid switching it with `127.0.0.1`,
-Laragon `.test` domains, or LAN addresses during a session. If intentionally changing
-origins, update CORS/Sanctum together and run `php artisan config:clear`. Restart
-Vite after changing frontend environment values.
+Open **http://<your-computer-LAN-IP>:5173** on a phone connected to the same
+Wi-Fi network. Vite proxies `/backend` requests to Laravel on port 8000.
+`localhost` on the phone refers to the phone, not the development computer.
+For desktop-only development, keep `localhost` consistent and avoid switching
+it with `127.0.0.1` or Laragon `.test` domains during a session. If intentionally
+changing origins, update CORS/Sanctum together and run `php artisan config:clear`.
+Restart Vite after changing frontend environment values.
+
+For public access, set `LOCAL_NETWORK_ACCESS=true` in `backend/.env`, clear the
+Laravel config, start the backend and frontend as above, then run
+`npm.cmd run tunnel` from `frontend/`. The command rewrites the public Host
+header for Vite. Open the HTTPS URL printed by ngrok.
+Tunnel only port 5173; Vite proxies API requests to the local Laravel server.
 
 PDF extraction needs PHP CLI available to the web process. Uploads live in
 `backend/storage/app/private/materials`, outside the web root. Do not expose this

@@ -11,9 +11,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
 
-    allowedHosts: [
-      'hirudinoid-nonprosperously-gertha.ngrok-free.dev',
-    ],
+    // Development only: allow the app to be opened through a new LAN IP,
+    // hostname, or temporary tunnel without editing this file after a network change.
+    allowedHosts: true,
 
     proxy: {
       '/backend': {

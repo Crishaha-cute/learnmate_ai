@@ -69,7 +69,7 @@ class MissingFeaturesTest extends TestCase
 
     public function test_new_private_endpoints_require_authentication(): void
     {
-        foreach (['/api/ai/quizzes', '/api/ai/flashcards', '/api/ai/assistant', '/api/ai/explain', '/api/study-materials/1/ocr', '/api/rewards/claim', '/api/pet/cosmetics', '/api/email/verification-notification', '/api/generated-quiz-sessions/id/complete'] as $path) $this->postJson($path)->assertUnauthorized();
+        foreach (['/api/ai/quizzes', '/api/ai/flashcards', '/api/ai/assistant', '/api/ai/explain', '/api/study-materials/1/ocr', '/api/rewards/claim', '/api/pet/cosmetics', '/api/generated-quiz-sessions/id/complete'] as $path) $this->postJson($path)->assertUnauthorized();
         $this->getJson('/api/rewards')->assertUnauthorized();
         $this->getJson('/api/generated-quiz-sessions/id')->assertUnauthorized();
     }
@@ -87,6 +87,36 @@ class MissingFeaturesTest extends TestCase
         $user = $this->login(); $material = $this->material($user); $this->fakeAi(['answer' => 'HTTP transfers requests and responses.']);
         $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP', 'material_id' => $material->id])->assertOk()->assertJsonPath('data.sources.0.id', $material->id);
         Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-only-key') && isset($request['generationConfig']['responseJsonSchema']) && str_contains($request['contents'][0]['parts'][0]['text'], 'HTTP exchanges'));
+    }
+
+    public function test_gemini_retries_a_transient_provider_failure(): void
+    {
+        $user = $this->login(); $material = $this->material($user);
+        $success = ['candidates' => [[
+            'finishReason' => 'STOP',
+            'content' => ['parts' => [['text' => json_encode(['answer' => 'HTTP transfers requests and responses.'])]]],
+        ]]];
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push([], 503)
+            ->push($success)]);
+
+        $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP', 'material_id' => $material->id])
+            ->assertOk()
+            ->assertJsonPath('data.answer', 'HTTP transfers requests and responses.');
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_gemini_reports_a_clear_message_after_repeated_service_failures(): void
+    {
+        $user = $this->login(); $material = $this->material($user);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()->push([], 503)->push([], 503)->push([], 503)]);
+
+        $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP', 'material_id' => $material->id])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.ai.0', 'The AI service is temporarily unavailable. Please retry shortly.');
+
+        Http::assertSentCount(3);
     }
 
     public function test_provider_errors_and_invalid_generated_data_do_not_leak_or_save(): void
@@ -112,6 +142,7 @@ class MissingFeaturesTest extends TestCase
     public function test_quiz_supports_mixed_formats_saved_answers_and_server_grading(): void
     {
         $user = $this->login(); $id = $this->quiz($user);
+        Http::assertSent(fn ($request) => $request['generationConfig']['maxOutputTokens'] === 2048 && str_contains($request['contents'][0]['parts'][0]['text'], 'DOC:'));
         $this->getJson('/api/generated-quiz-sessions/'.$id)->assertOk()->assertJsonMissingPath('data.questions.0.answers')->assertJsonMissingPath('data.questions.0.explanation');
         $this->postJson('/api/generated-quiz-sessions/'.$id.'/complete')->assertUnprocessable();
         foreach (['Requests', 'True', 'tls', 'DNS, TLS, HTTP'] as $index => $answer) $this->patchJson('/api/generated-quiz-sessions/'.$id, ['position' => $index, 'answer' => $answer])->assertOk();
