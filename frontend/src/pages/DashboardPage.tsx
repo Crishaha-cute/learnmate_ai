@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Brain, Bot, CalendarDays, ChevronRight, Coins, FileUp, Flame, Layers3, Medal, Sparkles, Star, Target, TrendingUp, Trophy, Zap } from "lucide-react";
+import { Bell, BookOpen, Brain, Bot, CalendarDays, Coins, FileUp, Flame, Layers3, Medal, Sparkles, Star, Target, TrendingUp, Trophy, Zap } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Modal } from "../components/Modal";
 import { AnimatedPet } from "../components/AnimatedPet";
@@ -32,41 +32,6 @@ function Notifications() {
 }
 
 /* Mini week heatmap — last 7 days of activity */
-function WeekActivity() {
-  const { calendar, calendarLoading } = useWorkspace();
-  const today = new Date();
-  const dayLabels = ["S", "M", "T", "W", "T", "F", "S"];
-
-  const last7 = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - (6 - i));
-    const dateStr = d.toISOString().slice(0, 10);
-    const dayData = calendar?.days.find(day => day.date === dateStr);
-    return {
-      label: dayLabels[d.getDay()],
-      date: dateStr,
-      intensity: dayData?.intensity ?? 0,
-      activities: dayData?.total_activities ?? 0,
-      isToday: i === 6,
-    };
-  });
-
-  if (calendarLoading && !calendar) {
-    return <div className="week-heatmap week-heatmap-loading" aria-label="Loading activity">
-      {Array.from({ length: 7 }, (_, i) => <div key={i} className="week-day-col"><span className="week-dot skeleton" /><span className="week-label">—</span></div>)}
-    </div>;
-  }
-
-  return <div className="week-heatmap" aria-label="Last 7 days activity">
-    {last7.map(day => (
-      <div key={day.date} className={`week-day-col${day.isToday ? " today" : ""}`} title={`${day.date}: ${day.activities} activities`}>
-        <span className={`week-dot intensity-${day.intensity}`} aria-hidden="true" />
-        <span className="week-label">{day.label}</span>
-      </div>
-    ))}
-  </div>;
-}
-
 /* Greeting that changes based on time of day */
 function greetingText(): string {
   const hour = new Date().getHours();
@@ -91,7 +56,6 @@ export function DashboardPage() {
 
   const totalXp = rewards?.total_xp ?? 0;
   const streak = calendar?.current_streak ?? 0;
-  const longestStreak = calendar?.longest_streak ?? 0;
   const activeDays = calendar?.total_active_days ?? 0;
   const materialsCount = workspace.materials.length;
   const cardsCount = workspace.cards.length;
@@ -175,24 +139,6 @@ export function DashboardPage() {
             </div>
           </Link>
         </div>
-
-        {/* 3. WEEKLY ACTIVITY — compact 7-day heatmap */}
-        <section className="weekly-activity-section">
-          <div className="section-heading">
-            <h2>This Week</h2>
-            <Link to="/progress">View all <ChevronRight aria-hidden="true" /></Link>
-          </div>
-          <div className="weekly-activity-card">
-            <WeekActivity />
-            <div className="weekly-summary">
-              <span>
-                <Flame className="weekly-icon fire" aria-hidden="true" />
-                <strong>{streak}</strong> day streak
-                {longestStreak > streak && <small className="streak-best"> · Best: {longestStreak}</small>}
-              </span>
-            </div>
-          </div>
-        </section>
 
         {/* 4. CONTINUE LEARNING — in-progress sessions */}
         <ContinueLearning />

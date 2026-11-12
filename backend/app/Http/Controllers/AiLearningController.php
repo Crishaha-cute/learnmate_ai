@@ -39,11 +39,13 @@ class AiLearningController extends Controller
         $material = $this->material($request, $data['material_id']);
         $questionSchema = ['type' => 'object', 'properties' => [
             'type' => ['type' => 'string', 'enum' => $data['formats']], 'prompt' => ['type' => 'string'],
-            'options' => ['type' => 'array', 'items' => ['type' => 'string']], 'answers' => ['type' => 'array', 'items' => ['type' => 'string']], 'explanation' => ['type' => 'string'],
+            'options' => ['type' => 'array', 'maxItems' => 4, 'items' => ['type' => 'string', 'maxLength' => 180]],
+            'answers' => ['type' => 'array', 'maxItems' => 4, 'items' => ['type' => 'string', 'maxLength' => 180]],
+            'explanation' => ['type' => 'string', 'maxLength' => 500],
         ], 'required' => ['type', 'prompt', 'options', 'answers', 'explanation']];
-        $result = $ai->generate('Create exactly '.$data['count'].' '.$data['difficulty'].' questions from DOC only. Use every type in ['.implode(',', $data['formats']).']. MC: 4 unique options and one exact answer. T/F: True and False options. Identification: short answer; aliases optional. Enumeration: no options, distinct terms. Use brief explanations and avoid ambiguous grading. DOC: '.$this->context($material),
+        $result = $ai->generate('Create exactly '.$data['count'].' '.$data['difficulty'].' questions from DOC only. Use every type in ['.implode(',', $data['formats']).']. Keep prompts and explanations concise. MC: 4 unique options and one exact answer. T/F: True and False options. Identification: short answer; aliases optional. Enumeration: no options, distinct terms. Avoid ambiguous grading. DOC: '.$this->context($material),
             ['type' => 'object', 'properties' => ['questions' => ['type' => 'array', 'minItems' => $data['count'], 'maxItems' => $data['count'], 'items' => $questionSchema]], 'required' => ['questions']],
-            maxOutputTokens: min(12288, max(2048, $data['count'] * 320)));
+            maxOutputTokens: min(8192, max(1024, $data['count'] * 220)));
         $validator = Validator::make($result, [
             'questions' => ['required', 'array', 'size:'.$data['count']], 'questions.*.type' => ['required', Rule::in($data['formats'])],
             'questions.*.prompt' => ['required', 'string', 'max:2000'], 'questions.*.options' => ['present', 'array', 'max:6'], 'questions.*.options.*' => ['string', 'max:1000'],

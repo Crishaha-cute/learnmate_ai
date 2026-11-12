@@ -16,9 +16,10 @@ export interface GeneratedQuestion { type: QuizFormat; prompt: string; options: 
 export interface GeneratedSession {
   id: string; title: string; questions: GeneratedQuestion[]; answers: Record<string, string>; position: number; completed_at: string | null;
   result: { score: number; total: number; questions: { correct: boolean; answer: string; expected: string[]; explanation: string }[] } | null;
+  feedback?: { correct: boolean } | null;
 }
 export const getGeneratedSession = (id: string) => request<{ data: GeneratedSession }>(`/api/generated-quiz-sessions/${encodeURIComponent(id)}`);
-export const saveGeneratedAnswer = (id: string, position: number, answer?: string) => request<{ data: GeneratedSession }>(`/api/generated-quiz-sessions/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ position, ...(answer === undefined ? {} : { answer }) }) });
+export const saveGeneratedAnswer = (id: string, position: number, answer?: string, nextPosition?: number) => request<{ data: GeneratedSession }>(`/api/generated-quiz-sessions/${encodeURIComponent(id)}`, { method: "PATCH", skipLoading: true, body: JSON.stringify({ position, ...(answer === undefined ? {} : { answer }), ...(nextPosition === undefined ? {} : { next_position: nextPosition }) }) });
 export async function finishGeneratedQuiz(id: string) {
   const result = await post<{ data: GeneratedSession }>(`/api/generated-quiz-sessions/${encodeURIComponent(id)}/complete`, {}); activityUpdated(); return result;
 }

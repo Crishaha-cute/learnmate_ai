@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Check, CheckCheck, ChevronLeft, FileText, FileUp, ListOrdered, ShieldCheck, Sparkles, Type, X } from "lucide-react";
+import { ArrowRight, Check, CheckCheck, ChevronLeft, FileText, FileUp, ListOrdered, Sparkles, Type, X } from "lucide-react";
 import { Modal } from "../components/Modal";
 import { useDemo } from "../hooks/useDemo";
 import { useWorkspace } from "../hooks/useWorkspace";
@@ -12,6 +12,7 @@ import type { QuizDifficulty, QuizFormat } from "../types/quizSetup";
 import "../styles/quizzes.css";
 import { generateQuiz, aiError } from "../services/ai";
 import { QuizHistory } from "../components/QuizHistory";
+import { Toast } from "../components/Toast";
 
 const formatIcons = { enumeration: ListOrdered, true_false: CheckCheck, identification: Type, multiple_choice: CheckCheck };
 const errorMessage = (error: unknown) => error instanceof ApiError && Object.keys(error.errors).length ? Object.values(error.errors).flat().join(" ") : error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -40,6 +41,7 @@ export function QuizzesPage() {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [generationToast, setGenerationToast] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -85,31 +87,29 @@ export function QuizzesPage() {
     if (!source || generating || !formats.length) return;
     setGenerating(true); setError("");
     try { const response = await generateQuiz(source.id, formats, difficulty, Number(itemCount)); navigate(`/quiz/${response.data.session_id}`); }
-    catch (err) { setError(aiError(err)); } finally { setGenerating(false); }
+    catch (err) { const message = aiError(err); setError(message); setGenerationToast(message); } finally { setGenerating(false); }
   };
-  return <div className="page quiz-page">
+  return <div className="page quiz-page">{generationToast && <Toast message={generationToast} onClose={() => setGenerationToast("")} />}
     <header className="quiz-page-header"><div><h1>Create a quiz</h1></div><Link className="text-action" to="/learning">Saved sessions</Link></header>
     <div className="quiz-workspace">
       <div className="quiz-main">
         <section className="quiz-panel" id="upload" aria-labelledby="quiz-source-heading">
-          <div className="quiz-step-heading"><span aria-hidden="true">01</span><div><h2 id="quiz-source-heading">Document</h2><p>Upload or select a saved file.</p></div></div>
+          <div className="quiz-step-heading"><span aria-hidden="true">01</span><div><h2 id="quiz-source-heading">Document</h2></div></div>
           <div className={`quiz-dropzone${dragging ? " is-dragging" : ""}${uploading ? " is-uploading" : ""}`} onDragOver={event => { event.preventDefault(); if (!uploading && !restoring) setDragging(true); }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }} onDrop={drop} aria-busy={uploading}>
             <span className="quiz-upload-icon"><FileUp aria-hidden="true" /></span>
-            <h3>{uploading ? "Uploading your document…" : "Drop a file"}</h3><p>{uploading ? "Reading file..." : "PDF or TXT, up to 10 MB"}</p>
+            <h3>{uploading ? "Uploading…" : "Drop a file"}</h3>
             <input ref={inputRef} id="quiz-document-upload" className="sr-only" tabIndex={-1} aria-label="Upload a quiz document" type="file" accept=".pdf,.txt,application/pdf,text/plain" disabled={uploading || restoring} onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
             <button className="quiz-upload-button" disabled={uploading || restoring} onClick={() => inputRef.current?.click()}><FileUp aria-hidden="true" />{uploading ? "Uploading…" : "Upload"}</button>
-            <span className="quiz-file-hint">TXT: UTF-8, max 1 MB text.</span>
           </div>
           <Link className="quiz-saved-source" to="/documents?for=quiz">{source ? "Change document" : "Choose document"}</Link>
           {restoring && <p className="quiz-inline-status" role="status">Restoring...</p>}
           {source && <div className="quiz-selected-source"><span className="quiz-document-icon"><FileText aria-hidden="true" /></span><div><span>SELECTED</span><strong>{source.title}</strong><small>{source.type.toUpperCase()}{source.file_size ? ` · ${(source.file_size / 1024).toFixed(1)} KB` : ""}</small></div><button className="icon-button" disabled={uploading} aria-label="Clear document selection" onClick={clearSource}><X aria-hidden="true" /></button></div>}
           {error && <p className="form-error" role="alert">{error}</p>}
           {source?.extraction_error && <p className="quiz-source-warning" role="status">{source.extraction_error}</p>}
-          <p className="quiz-privacy"><ShieldCheck aria-hidden="true" />Private to you</p>
         </section>
 
       </div>
-      <aside className="quiz-summary quiz-panel" aria-labelledby="quiz-summary-heading"><div className="quiz-summary-top"><span className="quiz-summary-icon"><Sparkles aria-hidden="true" /></span><span>SETUP</span></div><h2 id="quiz-summary-heading">Quiz setup</h2><dl><div><dt>Document</dt><dd>{source?.title ?? "Not selected"}</dd></div><div><dt>Quiz type</dt><dd>{selectedFormat?.title ?? "Not selected"}</dd></div><div><dt>Difficulty</dt><dd className="quiz-difficulty-value">{difficulty}</dd></div><div><dt>Questions</dt><dd>{itemCount || "Not selected"}</dd></div></dl><button className="secondary-button full-button quiz-setup-button" disabled={!source || uploading || restoring} onClick={() => setSetupStep("type")}>{selectedFormat ? "Edit setup" : "Set up"}<ArrowRight aria-hidden="true" /></button><button className="quiz-generate-button" disabled={!source || !formats.length || generating || uploading || restoring} onClick={() => void generate()} aria-describedby="quiz-availability"><Sparkles aria-hidden="true" />{generating ? "Generating…" : "Generate quiz"}<ArrowRight aria-hidden="true" /></button><p id="quiz-availability" className="quiz-availability">Uses your selected document with Gemini.</p></aside>
+      <aside className="quiz-summary quiz-panel" aria-labelledby="quiz-summary-heading"><div className="quiz-summary-top"><span className="quiz-summary-icon"><Sparkles aria-hidden="true" /></span><span>SETUP</span></div><h2 id="quiz-summary-heading">Quiz setup</h2><dl><div><dt>Document</dt><dd>{source?.title ?? "Not selected"}</dd></div><div><dt>Quiz type</dt><dd>{selectedFormat?.title ?? "Not selected"}</dd></div><div><dt>Difficulty</dt><dd className="quiz-difficulty-value">{difficulty}</dd></div><div><dt>Questions</dt><dd>{itemCount || "Not selected"}</dd></div></dl><button className="secondary-button full-button quiz-setup-button" disabled={!source || uploading || restoring} onClick={() => setSetupStep("type")}>{selectedFormat ? "Edit setup" : "Set up"}<ArrowRight aria-hidden="true" /></button><button className="quiz-generate-button" disabled={!source || !formats.length || generating || uploading || restoring} onClick={() => void generate()}><Sparkles aria-hidden="true" />{generating ? "Generating…" : "Generate quiz"}<ArrowRight aria-hidden="true" /></button></aside>
     </div>
     <p className="sr-only" role="status" aria-live="polite">{status}</p>
     <QuizHistory />
@@ -137,7 +137,6 @@ export function QuizzesPage() {
           <fieldset className="quiz-difficulty-options"><legend>Difficulty</legend>{(["easy", "medium", "hard"] as const).map(level => <label key={level} className={difficulty === level ? "is-selected" : ""}><input type="radio" name="quiz-difficulty" value={level} checked={difficulty === level} onChange={() => setDifficulty(level)} /><span>{level}</span></label>)}</fieldset>
           <label>Questions<input type="number" required min={Math.max(1, formats.length)} max={30} step={1} value={itemCount} onChange={event => setItemCount(event.target.value)} aria-describedby="quiz-item-count-hint" /><small id="quiz-item-count-hint">Up to 30; at least one per type.</small></label>
           <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSetupStep("type")}><ChevronLeft aria-hidden="true" />Back</button><button className="primary-button" type="submit">Save<Check aria-hidden="true" /></button></div>
-          <p className="storage-note">Uses your selected document with Gemini.</p>
         </form>}
       </div>
     </Modal>}

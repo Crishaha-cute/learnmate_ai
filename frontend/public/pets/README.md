@@ -4,7 +4,6 @@
 No new poses were generated. All illustrations use a transparent 240 × 200 canvas,
 a common baseline, and one pixel scale per species across its five poses.
 The source is low resolution; soft edge halos and baked-in shadows may remain.
-`extraction-preview.jpg` is a contact sheet for asset review only, never a pet image.
 
 Each species has `idle.webp`, `blink.webp`, `happy.webp`, `studying.webp`, and
 `play.webp`. Species: cat, dog, fox, dragon, rabbit, owl. None of these pose assets

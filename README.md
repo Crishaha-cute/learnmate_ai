@@ -196,6 +196,29 @@ Laravel config, start the backend and frontend as above, then run
 header for Vite. Open the HTTPS URL printed by ngrok.
 Tunnel only port 5173; Vite proxies API requests to the local Laravel server.
 
+### Install as a PWA
+
+The production frontend includes a web app manifest, branded icons, and a
+service worker. Build and preview it with:
+
+```powershell
+cd C:\laragon\www\learnmate-ai\frontend
+npm.cmd run build
+npm.cmd run preview -- --host=0.0.0.0 --port=4173
+```
+
+For a public HTTPS URL, run this in another terminal:
+
+```powershell
+cd C:\laragon\www\learnmate-ai\frontend
+npm.cmd run pwa:tunnel
+```
+
+Open the resulting HTTPS URL over HTTPS, such as the ngrok URL, in a supported mobile
+browser and choose **Install app** or **Add to Home screen**. Service workers
+require HTTPS outside localhost. API requests are kept network-first and are
+not cached by the service worker.
+
 PDF extraction needs PHP CLI available to the web process. Uploads live in
 `backend/storage/app/private/materials`, outside the web root. Do not expose this
 directory with a symlink, web-server alias, or public URL. Allow the server to write

@@ -8,20 +8,20 @@ export class ApiError extends Error {
 }
 // In development, the browser reaches Laravel through Vite's same-origin proxy.
 // Production can use a configured API origin or a same-origin reverse proxy.
-const configuredUrl = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "/backend" : "");
+const configuredUrl = import.meta.env.VITE_API_URL ?? "/backend";
 export const apiUrl = configuredUrl.replace(/\/$/, "");
 const csrfToken = () => document.cookie.split("; ").find(cookie => cookie.startsWith("XSRF-TOKEN="))?.slice("XSRF-TOKEN=".length);
 
 export async function initializeCsrf(): Promise<void> {
   await request<void>("/sanctum/csrf-cookie", { method: "GET" }, false);
 }
-export async function request<T>(path: string, options: RequestInit = {}, retryCsrf = true, responseType: "json" | "blob" = "json"): Promise<T> {
+export async function request<T>(path: string, options: RequestInit & { skipLoading?: boolean } = {}, retryCsrf = true, responseType: "json" | "blob" = "json"): Promise<T> {
   // Page reads and background refreshes use their existing inline feedback.
   const method = (options.method ?? "GET").toUpperCase();
   if ((method === "GET" || method === "HEAD") && responseType !== "blob") {
     return performRequest<T>(path, options, retryCsrf, responseType);
   }
-  return trackLoading(() => performRequest<T>(path, options, retryCsrf, responseType));
+  return options.skipLoading ? performRequest<T>(path, options, retryCsrf, responseType) : trackLoading(() => performRequest<T>(path, options, retryCsrf, responseType));
 }
 
 async function performRequest<T>(path: string, options: RequestInit, retryCsrf: boolean, responseType: "json" | "blob"): Promise<T> {

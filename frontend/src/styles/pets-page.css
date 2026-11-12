@@ -30,6 +30,13 @@
 .pet-scene.pet-theme-lavender {
   background: linear-gradient(145deg, #f3ecff 0%, #e4d4ff 50%, #d9c7fc 100%);
 }
+.pet-scene.pet-theme-lavender {
+  background-image:
+    linear-gradient(145deg, rgba(243, 236, 255, .38), rgba(217, 199, 252, .62)),
+    url("../assets/pets/cozy-study-room.png");
+  background-position: center;
+  background-size: cover;
+}
 .pet-scene.pet-theme-rose {
   background: linear-gradient(145deg, #fff0f5 0%, #ffdde8 50%, #fcc8d9 100%);
 }
@@ -606,4 +613,3 @@
   .scene-orb { animation: none; }
   .pet-toast { animation: none; }
 }
-
