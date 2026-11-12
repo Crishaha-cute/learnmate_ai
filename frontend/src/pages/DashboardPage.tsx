@@ -107,7 +107,22 @@ export function DashboardPage() {
           </div>
         </Link>
 
-        {/* 2. STATS ROW — 4 key metrics at a glance */}
+        {/* 2. QUICK ACTIONS — directly below the pet card */}
+        <section>
+          <div className="section-heading">
+            <h2>Quick actions</h2>
+          </div>
+          <div className="quick-grid">
+            {actions.map(({ to, label, icon: Icon, color }) => (
+              <Link key={to} to={to} className={`quick-action-${color}`}>
+                <span><Icon /></span>
+                {label}
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. STATS ROW — 4 key metrics at a glance */}
         <div className="stat-grid stat-grid-4">
           <article>
             <span className="stat-icon fire"><Flame /></span>
@@ -140,23 +155,8 @@ export function DashboardPage() {
           </Link>
         </div>
 
-        {/* 4. CONTINUE LEARNING — in-progress sessions */}
+        {/* 5. CONTINUE LEARNING — in-progress sessions */}
         <ContinueLearning />
-
-        {/* 5. QUICK ACTIONS — 4-column grid */}
-        <section>
-          <div className="section-heading">
-            <h2>Quick actions</h2>
-          </div>
-          <div className="quick-grid">
-            {actions.map(({ to, label, icon: Icon, color }) => (
-              <Link key={to} to={to} className={`quick-action-${color}`}>
-                <span><Icon /></span>
-                {label}
-              </Link>
-            ))}
-          </div>
-        </section>
       </div>
 
       {/* ════════════════════ SIDEBAR COLUMN ════════════════════ */}
