@@ -5,7 +5,7 @@ import { AnimatedDragon } from "../components/mascot/AnimatedDragon";
 import { useAuth } from "../hooks/useAuth";
 import { PetStatus } from "../components/PetStatus";
 import { AuthStatus } from "../components/AuthStatus";
-import { ApiError } from "../services/api";
+import { ApiError, apiUrl } from "../services/api";
 import { useDemo } from "../hooks/useDemo";
 
 interface AuthValues {
@@ -17,9 +17,19 @@ interface AuthValues {
 
 type AuthErrors = Partial<Record<keyof AuthValues, string>>;
 
-export function AuthPage({ mode }: { mode: "login" | "register" }) {
+const oauthErrorMessages: Record<string, string> = {
+  cancelled: "Google sign-in was cancelled.",
+  not_configured: "Google sign-in is not configured on the server.",
+  missing_email: "Google did not provide an email address for your account.",
+  unverified_email: "Please verify your email address with Google first.",
+  wrong_role: "This Google account is registered as a student. Please use Student Sign In.",
+  failed: "Could not sign in with Google. Please try again.",
+};
+
+export function AuthPage({ mode, portal = "student" }: { mode: "login" | "register"; portal?: "student" | "teacher" }) {
   const isRegister = mode === "register";
-  const { register, login, isAuthenticated, isLoading, error: authError } = useAuth();
+  const isTeacherPortal = portal === "teacher";
+  const { user, register, login, isAuthenticated, isLoading, error: authError } = useAuth();
   const { profile, isPetLoading, petLoadError } = useDemo();
   const submitting = useRef(false);
   const [requestError, setRequestError] = useState("");
@@ -29,6 +39,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const returnTo = requestedReturn.startsWith("/verify-email?") ? requestedReturn : "/dashboard";
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [values, setValues] = useState<AuthValues>({ fullName: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<AuthErrors>({});
@@ -60,11 +71,22 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     setRequestError("");
     try {
       if (isRegister) {
-        await register({ name: values.fullName.trim(), email: values.email.trim(), password: values.password, password_confirmation: values.confirm });
-        navigate("/choose-pet", { replace: true });
+        const created = await register({
+          name: values.fullName.trim(),
+          email: values.email.trim(),
+          password: values.password,
+          password_confirmation: values.confirm,
+          ...(isTeacherPortal ? { role: "teacher" as const } : {}),
+        });
+        navigate(created.role === "teacher" ? "/teacher/dashboard" : "/choose-pet", { replace: true });
       } else {
-        await login({ email: values.email.trim(), password: values.password, remember: rememberMe });
-        navigate(returnTo, { replace: true });
+        const signedIn = await login({
+          email: values.email.trim(),
+          password: values.password,
+          remember: rememberMe,
+          ...(isTeacherPortal ? { role: "teacher" as const } : {}),
+        });
+        navigate(signedIn.role === "teacher" ? "/teacher/dashboard" : returnTo, { replace: true });
       }
     } catch (error) {
       if (error instanceof ApiError) {
@@ -80,20 +102,39 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     } finally { submitting.current = false; setLoading(false); }
   };
 
+  const oauthError = params.get("oauth_error") ?? "";
+  const displayedError = requestError || authError || (oauthError ? oauthErrorMessages[oauthError] ?? oauthErrorMessages.failed : "");
+  const continueWithGoogle = () => {
+    if (loading || googleLoading) return;
+    setGoogleLoading(true);
+    setRequestError("");
+    const query = isTeacherPortal ? "?role=teacher" : "";
+    window.location.assign(`${apiUrl}/auth/google/redirect${query}`);
+  };
+
   if (isLoading) return <AuthStatus />;
+  if (isAuthenticated && user?.role === "teacher") return <Navigate to="/teacher/dashboard" replace />;
   if (isAuthenticated && (isPetLoading || petLoadError)) return <PetStatus />;
   if (isAuthenticated) return <Navigate to={profile.petSetupComplete && profile.petSpecies ? returnTo : "/choose-pet"} replace />;
 
   const passwordType = showPassword ? "text" : "password";
+  const title = isTeacherPortal
+    ? (isRegister ? "Create Teacher Account" : "Teacher Sign In")
+    : (isRegister ? "Create Account" : "Welcome Back!");
+  const switchTo = isTeacherPortal
+    ? (isRegister ? "/teacher/login" : "/teacher/register")
+    : (isRegister ? "/login" : "/register");
+
   return <main className="auth-page">
     <div className="auth-layout">
       <Link className="back-link" to="/welcome" aria-label="Back to welcome"><ArrowLeft /></Link>
       <div className="auth-mascot"><AnimatedDragon animation="idle" artwork="portrait" size={185} /></div>
       <section className="auth-card" aria-labelledby="auth-title">
-        <h1 id="auth-title">{isRegister ? "Create Account" : "Welcome Back!"}</h1>
+        <h1 id="auth-title">{title}</h1>
+        {isTeacherPortal && <p>Sign in to manage your classrooms, materials, and students.</p>}
 
         <form onSubmit={submit} noValidate aria-busy={loading}>
-          {(requestError || authError) && <p className="form-error" role="alert">{requestError || authError}</p>}
+          {displayedError && <p className="form-error" role="alert">{displayedError}</p>}
           {isRegister && <label className="auth-field" htmlFor="full-name"><span>Full name</span><div className={`input-wrap ${errors.fullName ? "invalid" : ""}`}><UserRound aria-hidden="true" /><input id="full-name" maxLength={80} value={values.fullName} onChange={(event) => updateValue("fullName", event.target.value)} autoComplete="name" placeholder="Your full name" aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "full-name-error" : undefined} /></div>{errors.fullName && <small id="full-name-error" className="field-error">{errors.fullName}</small>}</label>}
           <label className="auth-field" htmlFor="email"><span>Email</span><div className={`input-wrap ${errors.email ? "invalid" : ""}`}><Mail aria-hidden="true" /><input id="email" maxLength={255} value={values.email} onChange={(event) => updateValue("email", event.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} /></div>{errors.email && <small id="email-error" className="field-error">{errors.email}</small>}</label>
           <label className="auth-field" htmlFor="password"><span>Password</span><div className={`input-wrap ${errors.password ? "invalid" : ""}`}><LockKeyhole aria-hidden="true" /><input id="password" value={values.password} onChange={(event) => updateValue("password", event.target.value)} type={passwordType} autoComplete={isRegister ? "new-password" : "current-password"} placeholder={isRegister ? "At least 8 characters" : "Your password"} maxLength={128} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.password && <small id="password-error" className="field-error">{errors.password}</small>}</label>
@@ -102,8 +143,13 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           <button className="primary-button full-button" disabled={loading}>{loading ? (isRegister ? "Creating..." : "Signing in...") : isRegister ? "Create Account" : "Sign In"}{!loading && <ArrowRight aria-hidden="true" />}</button>
         </form>
         <div className="auth-divider"><span>or</span></div>
-        <button className="google-placeholder" type="button" disabled aria-label="Continue with Google, currently unavailable"><img src="/google-g-logo.svg" alt="" />Google</button>
-        <p className="auth-switch">{isRegister ? "Have an account?" : "New here?"} <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Sign In" : "Create Account"}</Link></p>
+        <button className="google-placeholder" type="button" disabled={loading || googleLoading} onClick={continueWithGoogle} aria-label="Continue with Google"><img src="/google-g-logo.svg" alt="" /><span>{googleLoading ? "Connecting..." : "Continue with Google"}</span><span aria-hidden="true" /></button>
+        <p className="auth-switch">{isRegister ? "Have an account?" : "New here?"} <Link to={switchTo}>{isRegister ? "Sign In" : "Create Account"}</Link></p>
+        <p className="auth-switch">
+          {isTeacherPortal
+            ? <>Student account? <Link to="/login">Student Sign In</Link></>
+            : <>Teaching a class? <Link to="/teacher/login">Teacher Sign In</Link></>}
+        </p>
       </section>
     </div>
   </main>;

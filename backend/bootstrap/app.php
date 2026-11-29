@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,12 +17,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        $middleware->alias([
+            'role' => EnsureRole::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Private library errors never include debug traces, SQL, or local paths,
         // even when the rest of this development application has debug enabled.
         $exceptions->respond(function (Response $response) {
-            if (request()->is('api/study-materials*', 'api/subjects*', 'api/progress/*', 'api/learning-sessions*', 'api/practice-quiz/*', 'api/flashcards*', 'api/ai/*', 'api/generated-quiz-sessions*', 'api/rewards*', 'api/pet*', 'api/email/*', 'forgot-password', 'reset-password') && $response instanceof JsonResponse && $response->getStatusCode() >= 400) {
+            if (request()->is('api/study-materials*', 'api/subjects*', 'api/progress/*', 'api/learning-sessions*', 'api/practice-quiz/*', 'api/flashcards*', 'api/ai/*', 'api/generated-quiz-sessions*', 'api/rewards*', 'api/pet*', 'api/email/*', 'api/teacher*', 'forgot-password', 'reset-password') && $response instanceof JsonResponse && $response->getStatusCode() >= 400) {
                 $status = $response->getStatusCode();
                 $payload = $response->getData(true);
                 $safe = ['message' => $status >= 500 ? 'Your request could not be completed. Please try again.' : ($status === 404 ? 'The requested item was not found.' : ($payload['message'] ?? 'The request could not be completed.'))];

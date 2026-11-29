@@ -27,20 +27,22 @@ function restoreDraft(userId: number, email: string): Draft {
 export function DemoProvider({ children }: { children: ReactNode }) {
   const { user, isAuthenticated } = useAuth();
   const userId = user?.id;
+  const isTeacher = user?.role === "teacher";
   const [pet, setPet] = useState<Pet | null>(null);
-  const [draft, setDraft] = useState<Draft>(() => user ? restoreDraft(user.id, user.email) : emptyDraft);
-  const [isPetLoading, setLoading] = useState(Boolean(user));
+  const [draft, setDraft] = useState<Draft>(() => user && !isTeacher ? restoreDraft(user.id, user.email) : emptyDraft);
+  const [isPetLoading, setLoading] = useState(Boolean(user) && !isTeacher);
   const [petLoadError, setLoadError] = useState("");
   const [petSaveError, setSaveError] = useState("");
   const saving = useRef(false);
   const refreshPet = useCallback(async (background = false) => {
+    if (isTeacher) { setLoading(false); return; }
     if (!background) { setLoading(true); setLoadError(""); }
     try { const result = await getPet(); setPet(result.pet); setLoadError(""); }
     catch (err) { setLoadError(err instanceof Error ? err.message : "Could not load your companion."); }
     finally { if (!background) setLoading(false); }
-  }, []);
+  }, [isTeacher]);
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || isTeacher) { setLoading(false); return; }
     let active = true;
     void getPet().then(result => { if (active) { setPet(result.pet); setLoadError(""); } })
       .catch((err: unknown) => { if (active) setLoadError(err instanceof Error ? err.message : "Could not load your companion."); })
@@ -50,7 +52,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     const changed = () => void refreshPet(true);
     window.addEventListener("learnmate:activity-updated", changed);
     return () => { active = false; document.removeEventListener("visibilitychange", visible); window.removeEventListener("learnmate:activity-updated", changed); };
-  }, [userId, refreshPet]);
+  }, [userId, isTeacher, refreshPet]);
   const profile: DemoProfile = {
     fullName: user?.name ?? "", email: user?.email ?? "", demoAuthenticated: isAuthenticated,
     petSpecies: pet?.species ?? draft.species, petName: pet?.name ?? draft.name,

@@ -16,11 +16,12 @@ function SetupHeader({ step, title, text }: { step: number; title: string; text:
 }
 export function ChoosePetPage() {
   const { profile, pet, selectPet, petSaveError, isPetLoading, petLoadError } = useDemo();
-  const { isLoading, isAuthenticated, error: authError } = useAuth();
+  const { user, isLoading, isAuthenticated, error: authError } = useAuth();
   const navigate = useNavigate();
   const [selected, setSelected] = useState<PetSpecies | null>(profile.petSpecies);
   if (isLoading || authError) return <AuthStatus />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (user?.role === "teacher") return <Navigate to="/teacher/dashboard" replace />;
   if (isPetLoading || petLoadError) return <PetStatus />;
   const active = pet?.species ?? selected;
   const continueSetup = () => { if (active && selectPet(active)) navigate("/name-pet"); };
@@ -28,9 +29,10 @@ export function ChoosePetPage() {
 }
 export function NamePetPage() {
   const { profile, pet, isPetLoading, petLoadError } = useDemo();
-  const { isLoading, isAuthenticated, error: authError } = useAuth();
+  const { user, isLoading, isAuthenticated, error: authError } = useAuth();
   if (isLoading || authError) return <AuthStatus />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (user?.role === "teacher") return <Navigate to="/teacher/dashboard" replace />;
   if (isPetLoading || petLoadError) return <PetStatus />;
   if (!profile.petSpecies) return <Navigate to="/choose-pet" replace />;
   return <NamePetForm key={pet?.id ?? "new"} />;

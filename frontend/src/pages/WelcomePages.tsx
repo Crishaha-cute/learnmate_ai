@@ -5,10 +5,17 @@ import { Brand } from "../components/Brand";
 import { PetArtwork } from "../components/PetArtwork";
 import { AnimatedDragon } from "../components/mascot/AnimatedDragon";
 import { useDemo } from "../hooks/useDemo";
+import { useAuth } from "../hooks/useAuth";
 
 export function SplashPage() {
+  const { user, isLoading } = useAuth();
   const { profile, isPetLoading } = useDemo(); const navigate = useNavigate();
-  useEffect(() => { if (isPetLoading) return; const timer = window.setTimeout(() => navigate(profile.onboardingComplete ? "/dashboard" : "/welcome", { replace: true }), 1400); return () => window.clearTimeout(timer); }, [navigate, profile.onboardingComplete, isPetLoading]);
+  useEffect(() => {
+    if (isLoading || isPetLoading) return;
+    const target = user?.role === "teacher" ? "/teacher/dashboard" : profile.onboardingComplete ? "/dashboard" : "/welcome";
+    const timer = window.setTimeout(() => navigate(target, { replace: true }), 1400);
+    return () => window.clearTimeout(timer);
+  }, [navigate, user?.role, profile.onboardingComplete, isLoading, isPetLoading]);
   return <main className="splash-page"><div className="splash-orb orb-one" /><div className="splash-orb orb-two" /><div className="splash-brand"><Brand compact /><h1>LearnMate <span>AI</span></h1><p>Study Smarter.<br />Grow Together.</p></div><PetArtwork species="dragon" size="hero" /><div className="loading-block"><span>Loading...</span><div className="loading-track"><i /></div></div></main>;
 }
 

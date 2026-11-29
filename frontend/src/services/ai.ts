@@ -9,7 +9,7 @@ export const generateQuiz = (materialId: number, formats: QuizFormat[], difficul
 export async function generateFlashcards(materialId: number, count: number) {
   const result = await post("/api/ai/flashcards", { material_id: materialId, count }); activityUpdated(); return result;
 }
-export const askAssistant = (question: string, materialId?: number, history: { role: string; text: string }[] = []) => post<{ data: { answer: string; sources: { id: number; title: string }[] } }>("/api/ai/assistant", { question, material_id: materialId, history });
+export const askAssistant = (question: string, materialId?: number, history: { role: string; text: string }[] = []) => request<{ data: { answer: string; sources: { id: number; title: string }[] } }>("/api/ai/assistant", { method: "POST", skipLoading: true, body: JSON.stringify({ question, material_id: materialId, history }), signal: AbortSignal.timeout(120000) });
 export const extractScannedText = (id: number) => post<{ data: StudyMaterial }>(`/api/study-materials/${id}/ocr`, {});
 
 export interface GeneratedQuestion { type: QuizFormat; prompt: string; options: string[]; answers?: string[]; explanation?: string }
