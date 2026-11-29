@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityCalendarController;
 use App\Http\Controllers\AiLearningController;
+use App\Http\Controllers\ClassroomMaterialController;
 use App\Http\Controllers\GeneratedQuizSessionController;
 use App\Http\Controllers\RewardController;
 use App\Http\Controllers\Auth\RecoveryController;
@@ -9,9 +10,12 @@ use App\Http\Controllers\FlashcardController;
 use App\Http\Controllers\LearningCompletionController;
 use App\Http\Controllers\LearningContinuationController;
 use App\Http\Controllers\PetController;
+use App\Http\Controllers\StudentClassroomController;
 use App\Http\Controllers\StudyMaterialController;
 use App\Http\Controllers\SubjectController;
+use App\Http\Controllers\TeacherClassroomController;
 use App\Http\Controllers\TeacherDashboardController;
+use App\Http\Controllers\TeacherProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -62,12 +66,46 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/pet', [PetController::class, 'update']);
     Route::middleware('role:teacher')->prefix('teacher')->group(function () {
         Route::get('/dashboard', [TeacherDashboardController::class, 'show']);
+        Route::get('/profile', [TeacherProfileController::class, 'show']);
+        Route::put('/profile', [TeacherProfileController::class, 'update']);
+        Route::get('/profile/avatar', [TeacherProfileController::class, 'avatar']);
+        Route::post('/profile/avatar', [TeacherProfileController::class, 'uploadAvatar'])->middleware('throttle:15,1');
+        Route::delete('/profile/avatar', [TeacherProfileController::class, 'deleteAvatar'])->middleware('throttle:15,1');
+        Route::put('/profile/email', [TeacherProfileController::class, 'updateEmail'])->middleware('throttle:10,1');
+        Route::put('/profile/password', [TeacherProfileController::class, 'updatePassword'])->middleware('throttle:10,1');
+        Route::get('/classrooms', [TeacherClassroomController::class, 'index']);
+        Route::post('/classrooms', [TeacherClassroomController::class, 'store'])->middleware('throttle:30,1');
+        Route::get('/classrooms/{id}', [TeacherClassroomController::class, 'show'])->whereNumber('id');
+        Route::put('/classrooms/{id}', [TeacherClassroomController::class, 'update'])->whereNumber('id');
+        Route::delete('/classrooms/{id}', [TeacherClassroomController::class, 'destroy'])->whereNumber('id');
+        Route::post('/classrooms/{id}/archive', [TeacherClassroomController::class, 'archive'])->whereNumber('id');
+        Route::post('/classrooms/{id}/restore', [TeacherClassroomController::class, 'restore'])->whereNumber('id');
+        Route::post('/classrooms/{id}/regenerate-code', [TeacherClassroomController::class, 'regenerateCode'])->whereNumber('id')->middleware('throttle:20,1');
+        Route::post('/classrooms/{id}/disable-code', [TeacherClassroomController::class, 'disableCode'])->whereNumber('id');
+        Route::get('/classrooms/{id}/students', [TeacherClassroomController::class, 'students'])->whereNumber('id');
+        Route::delete('/classrooms/{id}/students/{studentId}', [TeacherClassroomController::class, 'removeStudent'])->whereNumber(['id', 'studentId']);
+        Route::post('/classrooms/{id}/materials', [ClassroomMaterialController::class, 'store'])->whereNumber('id')->middleware('throttle:30,1');
+    });
+    Route::get('/classrooms/{id}/materials', [ClassroomMaterialController::class, 'index'])->whereNumber('id');
+    Route::get('/materials/{id}', [ClassroomMaterialController::class, 'show'])->whereNumber('id');
+    Route::get('/materials/{id}/download', [ClassroomMaterialController::class, 'download'])->whereNumber('id');
+    Route::middleware('role:teacher')->group(function () {
+        Route::put('/materials/{id}', [ClassroomMaterialController::class, 'update'])->whereNumber('id');
+        Route::delete('/materials/{id}', [ClassroomMaterialController::class, 'destroy'])->whereNumber('id');
+    });
+    Route::middleware('role:student')->prefix('student')->group(function () {
+        Route::get('/classrooms', [StudentClassroomController::class, 'index']);
+        Route::post('/classrooms/join', [StudentClassroomController::class, 'join'])->middleware('throttle:20,1');
     });
     Route::get('/user', fn (Request $request) => response()->json([
         'id' => $request->user()->id,
         'name' => $request->user()->name,
+        'display_name' => $request->user()->display_name,
         'email' => $request->user()->email,
         'role' => $request->user()->role ?? 'student',
+        'avatar_url' => $request->user()->avatar_path
+            ? '/api/teacher/profile/avatar?v='.($request->user()->updated_at?->timestamp ?? time())
+            : null,
         'email_verified_at' => $request->user()->email_verified_at,
     ]));
     // Preserve the existing profile-name editor, with server validation.

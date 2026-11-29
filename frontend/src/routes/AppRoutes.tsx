@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../layouts/AppShell";
 import { AuthPage } from "../pages/AuthPage";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -21,6 +21,11 @@ import { FlashcardsPage } from "../pages/FlashcardsPage";
 import { StudyAssistantPage } from "../pages/StudyAssistantPage";
 import { ProgressPage } from "../pages/ProgressPage";
 import { TeacherDashboardPage } from "../pages/TeacherDashboardPage";
+import { TeacherProfilePage } from "../pages/TeacherProfilePage";
+import { TeacherClassroomsPage } from "../pages/TeacherClassroomsPage";
+import { TeacherClassroomDetailsPage } from "../pages/TeacherClassroomDetailsPage";
+import { StudentClassroomsPage } from "../pages/StudentClassroomsPage";
+import { TeacherShell } from "../layouts/TeacherShell";
 
 function ProtectedShell() {
  const { profile, isPetLoading, petLoadError } = useDemo();
@@ -40,16 +45,34 @@ function TeacherProtectedShell() {
  if (isLoading || error) return <AuthStatus />;
  if (!isAuthenticated) return <Navigate to="/teacher/login" replace />;
  if (user?.role !== "teacher") return <Navigate to="/dashboard" replace />;
- return <TeacherDashboardPage />;
+ return <TeacherShell />;
+}
+
+function TeacherModuleStub({ title, description }: { title: string; description: string }) {
+ return <div className="page feature-page">
+  <div className="page-heading"><div><p>Teacher Portal</p><h1>{title}</h1></div></div>
+  <section className="study-result">
+   <p className="storage-note">{description}</p>
+   <Link to="/teacher/dashboard" className="secondary-button">Back to Dashboard</Link>
+  </section>
+ </div>;
 }
 export function AppRoutes() {
  return <Routes>
   <Route path="/" element={<SplashPage />} /><Route path="/welcome" element={<LandingPage />} /><Route path="/onboarding" element={<OnboardingPage />} />
   <Route path="/login" element={<AuthPage key="login" mode="login" />} /><Route path="/register" element={<AuthPage key="register" mode="register" />} />
   <Route path="/teacher/login" element={<AuthPage key="teacher-login" mode="login" portal="teacher" />} /><Route path="/teacher/register" element={<AuthPage key="teacher-register" mode="register" portal="teacher" />} />
-  <Route path="/teacher/dashboard" element={<TeacherProtectedShell />} />
+  <Route element={<TeacherProtectedShell />}>
+   <Route path="/teacher/dashboard" element={<TeacherDashboardPage />} />
+   <Route path="/teacher/profile" element={<TeacherProfilePage />} />
+   <Route path="/teacher/classrooms" element={<TeacherClassroomsPage />} />
+   <Route path="/teacher/classrooms/:id" element={<TeacherClassroomDetailsPage />} />
+   <Route path="/teacher/materials" element={<TeacherModuleStub title="Learning Materials" description="Teacher learning material uploads will be enabled here." />} />
+   <Route path="/teacher/assignments" element={<TeacherModuleStub title="Assignments" description="Assignment creation and submission review will be enabled here." />} />
+   <Route path="/teacher/students" element={<TeacherModuleStub title="Students" description="Enrolled student rosters and performance tracking will be enabled here." />} />
+  </Route>
   <Route path="/choose-pet" element={<ChoosePetPage />} /><Route path="/name-pet" element={<NamePetPage />} />
-  <Route element={<ProtectedShell />}><Route path="/quiz/:sessionId" element={<GeneratedQuizPage />} /><Route path="/learning" element={<LearningPage />} /><Route path="/learning/:sessionId" element={<LearningSessionPage />} /><Route path="/dashboard" element={<DashboardPage />} /><Route path="/documents" element={<DocumentsPage />} /><Route path="/materials" element={<Navigate to="/documents" replace />} /><Route path="/pets" element={<PetsPage />} /><Route path="/quizzes" element={<QuizzesPage />} /><Route path="/leaderboard" element={<LeaderboardPage />} /><Route path="/flashcards" element={<FlashcardsPage />} /><Route path="/tutor" element={<StudyAssistantPage />} /><Route path="/progress" element={<ProgressPage />} /><Route path="/profile" element={<ProfilePage />} /><Route path="/settings" element={<SettingsPage />} /></Route>
+  <Route element={<ProtectedShell />}><Route path="/quiz/:sessionId" element={<GeneratedQuizPage />} /><Route path="/learning" element={<LearningPage />} /><Route path="/learning/:sessionId" element={<LearningSessionPage />} /><Route path="/dashboard" element={<DashboardPage />} /><Route path="/documents" element={<DocumentsPage />} /><Route path="/materials" element={<Navigate to="/documents" replace />} /><Route path="/classrooms" element={<StudentClassroomsPage />} /><Route path="/classrooms/:id" element={<StudentClassroomsPage />} /><Route path="/pets" element={<PetsPage />} /><Route path="/quizzes" element={<QuizzesPage />} /><Route path="/leaderboard" element={<LeaderboardPage />} /><Route path="/flashcards" element={<FlashcardsPage />} /><Route path="/tutor" element={<StudyAssistantPage />} /><Route path="/progress" element={<ProgressPage />} /><Route path="/profile" element={<ProfilePage />} /><Route path="/settings" element={<SettingsPage />} /></Route>
   <Route path="*" element={<Navigate to="/" replace />} />
   <Route path="/forgot-password" element={<PasswordRecoveryPage />} /><Route path="/reset-password" element={<PasswordRecoveryPage reset />} /><Route path="/verify-email" element={<VerifyEmailPage />} />
  </Routes>;

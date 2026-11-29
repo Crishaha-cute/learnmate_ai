@@ -11,6 +11,9 @@ class MaterialTextExtractor
 {
     public function extract(UploadedFile $file, string $type): array
     {
+        if ($type === 'pptx') {
+            return $this->extractPptx($file);
+        }
         if ($type === 'txt') {
             $text = file_get_contents($file->getRealPath());
             $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
@@ -46,5 +49,67 @@ class MaterialTextExtractor
         }
 
         return $result;
+    }
+
+    public function extractPptx(UploadedFile $file): array
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            return ['content' => null, 'extraction_status' => 'pending', 'extraction_error' => 'PPTX text extraction requires PHP zip extension.'];
+        }
+
+        $zip = new \ZipArchive;
+        if ($zip->open($file->getRealPath()) !== true) {
+            throw ValidationException::withMessages(['file' => 'This file is not a valid PPTX presentation.']);
+        }
+
+        try {
+            if ($zip->locateName('[Content_Types].xml') === false && $zip->locateName('ppt/presentation.xml') === false) {
+                throw ValidationException::withMessages(['file' => 'This file is not a valid PPTX presentation.']);
+            }
+
+            $slideNames = [];
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                if (is_string($name) && preg_match('#^ppt/slides/slide(\d+)\.xml$#', $name, $m)) {
+                    $slideNames[(int) $m[1]] = $name;
+                }
+            }
+            ksort($slideNames);
+
+            $chunks = [];
+            foreach ($slideNames as $slideNumber => $entryName) {
+                $xml = $zip->getFromName($entryName);
+                if (! is_string($xml) || $xml === '') {
+                    continue;
+                }
+                $dom = new \DOMDocument;
+                $prev = libxml_use_internal_errors(true);
+                $loaded = $dom->loadXML($xml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+                libxml_clear_errors();
+                libxml_use_internal_errors($prev);
+                if (! $loaded) {
+                    continue;
+                }
+                $texts = [];
+                foreach ($dom->getElementsByTagName('t') as $node) {
+                    $val = trim($node->textContent);
+                    if ($val !== '') {
+                        $texts[] = $val;
+                    }
+                }
+                if ($texts !== []) {
+                    $chunks[] = "Slide {$slideNumber}:\n".implode(' ', $texts);
+                }
+            }
+
+            $content = mb_substr(implode("\n\n", $chunks), 0, 1000000);
+            if (trim($content) === '') {
+                return ['content' => null, 'extraction_status' => 'partial', 'extraction_error' => 'No extractable slide text found.'];
+            }
+
+            return ['content' => $content, 'extraction_status' => 'complete', 'extraction_error' => null];
+        } finally {
+            $zip->close();
+        }
     }
 }
