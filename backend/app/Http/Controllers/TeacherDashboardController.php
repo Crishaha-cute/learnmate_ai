@@ -7,10 +7,13 @@ use App\Models\AssignmentSubmission;
 use App\Models\Classroom;
 use App\Models\ClassroomEnrollment;
 use App\Models\ClassroomMaterial;
+use App\Models\GeneratedQuiz;
+use App\Models\LearningSession;
 use App\Models\StudyMaterial;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 class TeacherDashboardController extends Controller
 {
@@ -34,22 +37,25 @@ class TeacherDashboardController extends Controller
                 ->distinct('student_id')
                 ->count('student_id');
 
-        $activeAssignments = $activeClassroomIds->isEmpty()
-            ? 0
+        $activeAssignmentIds = $activeClassroomIds->isEmpty()
+            ? collect()
             : Assignment::query()
                 ->where('teacher_id', $teacherId)
                 ->whereIn('classroom_id', $activeClassroomIds)
                 ->where('status', 'active')
-                ->count();
+                ->pluck('id');
 
-        $pendingSubmissions = $activeClassroomIds->isEmpty()
+        $activeAssignments = $activeAssignmentIds->count();
+
+        $pendingSubmissions = $activeAssignmentIds->isEmpty()
             ? 0
-            : AssignmentSubmission::query()
+            : LearningSession::query()
+                ->whereIn('assignment_id', $activeAssignmentIds)
+                ->whereNull('completed_at')
+                ->count()
+            + AssignmentSubmission::query()
                 ->where('status', 'pending')
-                ->whereHas('assignment', function ($q) use ($teacherId, $activeClassroomIds) {
-                    $q->where('teacher_id', $teacherId)
-                        ->whereIn('classroom_id', $activeClassroomIds);
-                })
+                ->whereIn('assignment_id', $activeAssignmentIds)
                 ->count();
 
         $classrooms = Classroom::query()
@@ -79,8 +85,8 @@ class TeacherDashboardController extends Controller
                 ->whereNotNull('due_at')
                 ->with(['classroom' => fn ($q) => $q->select('id', 'name')->withCount(['enrollments as students_count' => fn ($eq) => $eq->where('status', 'active')])])
                 ->withCount([
-                    'submissions as submissions_count',
-                    'submissions as pending_submissions_count' => fn ($q) => $q->where('status', 'pending'),
+                    'attempts as submissions_count' => fn ($q) => $q->whereNotNull('completed_at'),
+                    'attempts as pending_submissions_count' => fn ($q) => $q->whereNull('completed_at'),
                 ])
                 ->orderBy('due_at')
                 ->limit(6)
@@ -106,6 +112,7 @@ class TeacherDashboardController extends Controller
                 });
 
         $recentActivity = $this->buildRecentActivity($teacherId, $activeClassroomIds->all());
+        $analytics = $this->buildAnalytics($teacherId, $activeClassroomIds->all());
 
         return response()->json([
             'teacher' => [
@@ -129,7 +136,139 @@ class TeacherDashboardController extends Controller
             'classrooms' => $classrooms->values(),
             'upcoming_deadlines' => $upcomingDeadlines->values(),
             'recent_activity' => $recentActivity,
+            'analytics' => $analytics,
         ]);
+    }
+
+    /**
+     * @param  array<int, int>  $activeClassroomIds
+     * @return array<string, mixed>
+     */
+    private function buildAnalytics(int $teacherId, array $activeClassroomIds): array
+    {
+        if ($activeClassroomIds === []) {
+            return [
+                'performance_trend' => [],
+                'completion_status' => [],
+                'classroom_comparison' => [],
+            ];
+        }
+
+        $classroomNames = Classroom::query()
+            ->whereIn('id', $activeClassroomIds)
+            ->pluck('name', 'id');
+
+        $publishedAssignments = Assignment::query()
+            ->where('teacher_id', $teacherId)
+            ->whereIn('classroom_id', $activeClassroomIds)
+            ->whereNotNull('generated_quiz_id')
+            ->whereNotNull('published_at')
+            ->whereIn('status', ['active', 'closed'])
+            ->get(['id', 'classroom_id', 'generated_quiz_id']);
+
+        $quizzes = GeneratedQuiz::query()
+            ->whereIn('classroom_id', $activeClassroomIds)
+            ->where(function ($q) use ($publishedAssignments) {
+                $q->whereNotNull('classroom_material_id')
+                    ->orWhereIn('id', $publishedAssignments->pluck('generated_quiz_id')->filter());
+            })
+            ->get(['id', 'classroom_id'])
+            ->keyBy('id');
+
+        $attempts = $quizzes->isEmpty()
+            ? collect()
+            : LearningSession::query()
+                ->where('activity_type', 'generated_quiz')
+                ->whereIn('source_id', $quizzes->keys())
+                ->get(['id', 'user_id', 'source_id', 'assignment_id', 'started_at', 'completed_at', 'result', 'created_at']);
+
+        $completedAttempts = $attempts->filter(fn (LearningSession $s) => $s->completed_at !== null);
+        $inProgressCount = $attempts->filter(fn (LearningSession $s) => $s->completed_at === null)->count();
+
+        $enrollmentsByClass = ClassroomEnrollment::query()
+            ->whereIn('classroom_id', $activeClassroomIds)
+            ->where('status', 'active')
+            ->get(['classroom_id', 'student_id']);
+
+        $totalExpectedPairs = 0;
+        $completedPairs = 0;
+        foreach ($activeClassroomIds as $cid) {
+            $classStudentIds = $enrollmentsByClass->where('classroom_id', $cid)->pluck('student_id')->unique();
+            $classAssignIds = $publishedAssignments->where('classroom_id', $cid)->pluck('id');
+            if ($classAssignIds->isNotEmpty() && $classStudentIds->isNotEmpty()) {
+                $totalExpectedPairs += $classAssignIds->count() * $classStudentIds->count();
+                $completedPairs += $completedAttempts
+                    ->whereIn('assignment_id', $classAssignIds)
+                    ->whereIn('user_id', $classStudentIds)
+                    ->map(fn (LearningSession $s) => $s->assignment_id.'|'.$s->user_id)
+                    ->unique()
+                    ->count();
+            }
+        }
+
+        $notAttemptedCount = max(0, $totalExpectedPairs - $completedPairs - $inProgressCount);
+
+        $completionStatus = [];
+        if ($completedAttempts->count() > 0 || $inProgressCount > 0 || $notAttemptedCount > 0) {
+            $completionStatus = [
+                ['name' => 'Completed', 'value' => $completedAttempts->count()],
+                ['name' => 'In Progress', 'value' => $inProgressCount],
+                ['name' => 'Not Attempted', 'value' => $notAttemptedCount],
+            ];
+        }
+
+        $scoreOf = static function (LearningSession $s): ?float {
+            $total = (int) ($s->result['total'] ?? 0);
+            if ($s->completed_at === null || $total <= 0) {
+                return null;
+            }
+
+            return round((((int) ($s->result['score'] ?? 0)) / $total) * 100, 1);
+        };
+
+        $performanceTrend = $completedAttempts
+            ->filter(fn (LearningSession $s) => $scoreOf($s) !== null)
+            ->groupBy(fn (LearningSession $s) => $s->completed_at->toDateString())
+            ->sortKeys()
+            ->map(function (Collection $dayAttempts, string $date) use ($scoreOf) {
+                $scores = $dayAttempts->map($scoreOf)->filter(fn ($v) => $v !== null);
+
+                return [
+                    'date' => $date,
+                    'average_score' => $scores->isNotEmpty() ? round($scores->avg(), 1) : 0,
+                    'attempts' => $dayAttempts->count(),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $classroomComparison = collect($activeClassroomIds)->map(function (int $cid) use ($classroomNames, $quizzes, $attempts, $scoreOf, $enrollmentsByClass, $publishedAssignments) {
+            $cQuizIds = $quizzes->where('classroom_id', $cid)->keys();
+            $cAttempts = $attempts->whereIn('source_id', $cQuizIds);
+            $cCompleted = $cAttempts->filter(fn (LearningSession $s) => $s->completed_at !== null);
+            $scores = $cCompleted->map($scoreOf)->filter(fn ($v) => $v !== null);
+
+            $cStudentIds = $enrollmentsByClass->where('classroom_id', $cid)->pluck('student_id')->unique();
+            $cAssignIds = $publishedAssignments->where('classroom_id', $cid)->pluck('id');
+            $eligible = $cStudentIds->count() * $cAssignIds->count();
+            $completedUnique = $eligible > 0
+                ? $cCompleted->whereIn('assignment_id', $cAssignIds)->whereIn('user_id', $cStudentIds)->map(fn (LearningSession $s) => $s->assignment_id.'|'.$s->user_id)->unique()->count()
+                : 0;
+
+            return [
+                'classroom_id' => $cid,
+                'classroom_name' => $classroomNames->get($cid) ?? 'Classroom',
+                'average_score' => $scores->isNotEmpty() ? round($scores->avg(), 1) : 0,
+                'completion_rate' => $eligible > 0 ? round(($completedUnique / $eligible) * 100, 1) : 0,
+                'attempts' => $cAttempts->count(),
+            ];
+        })->values()->all();
+
+        return [
+            'performance_trend' => $performanceTrend,
+            'completion_status' => $completionStatus,
+            'classroom_comparison' => $classroomComparison,
+        ];
     }
 
     /**

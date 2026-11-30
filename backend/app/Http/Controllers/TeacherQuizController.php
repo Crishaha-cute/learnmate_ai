@@ -222,11 +222,82 @@ class TeacherQuizController extends Controller
         $completedStudentIds = $completedAttempts->pluck('user_id')->unique()->count();
         $totalAssigned = $enrolledStudents->count();
 
+        $questions = $assignment->quiz?->questions ?? [];
+        $questionAccuracy = [];
+        $totalCorrect = 0;
+        $totalIncorrect = 0;
+
+        foreach ($questions as $idx => $q) {
+            $correctCount = 0;
+            $incorrectCount = 0;
+            foreach ($completedAttempts as $ca) {
+                $rq = $ca->result['questions'][$idx] ?? null;
+                if (! is_array($rq) || trim((string) ($rq['answer'] ?? '')) === '') {
+                    continue;
+                }
+                if (! empty($rq['correct'])) {
+                    $correctCount++;
+                    $totalCorrect++;
+                } else {
+                    $incorrectCount++;
+                    $totalIncorrect++;
+                }
+            }
+            $attemptCount = $correctCount + $incorrectCount;
+            $questionAccuracy[] = [
+                'index' => $idx + 1,
+                'label' => 'Q'.($idx + 1),
+                'prompt' => $q['prompt'] ?? 'Question '.($idx + 1),
+                'type' => $q['type'] ?? 'multiple_choice',
+                'correct_count' => $correctCount,
+                'incorrect_count' => $incorrectCount,
+                'attempt_count' => $attemptCount,
+                'accuracy_rate' => $attemptCount > 0 ? round(($correctCount / $attemptCount) * 100, 1) : null,
+            ];
+        }
+
+        $mostMissed = collect($questionAccuracy)
+            ->filter(fn (array $q) => $q['incorrect_count'] > 0)
+            ->sortByDesc('incorrect_count')
+            ->take(5)
+            ->values()
+            ->all();
+
+        $buckets = [
+            ['label' => '0–49%', 'count' => 0],
+            ['label' => '50–69%', 'count' => 0],
+            ['label' => '70–84%', 'count' => 0],
+            ['label' => '85–100%', 'count' => 0],
+        ];
+        foreach ($scores as $pct) {
+            if ($pct < 50) {
+                $buckets[0]['count']++;
+            } elseif ($pct < 70) {
+                $buckets[1]['count']++;
+            } elseif ($pct < 85) {
+                $buckets[2]['count']++;
+            } else {
+                $buckets[3]['count']++;
+            }
+        }
+
+        $submissionTrend = $attempts
+            ->groupBy(fn (LearningSession $s) => ($s->completed_at ?? $s->started_at ?? $s->created_at)?->toDateString() ?? '')
+            ->filter(fn ($group, $date) => $date !== '')
+            ->sortKeys()
+            ->map(fn ($group, string $date) => [
+                'date' => $date,
+                'submissions' => $group->count(),
+                'completed' => $group->filter(fn (LearningSession $s) => $s->completed_at !== null)->count(),
+            ])
+            ->values()
+            ->all();
+
         return response()->json([
             'quiz' => [
                 ...$this->serializeSummary($assignment),
                 'instructions' => $assignment->instructions,
-                'questions' => $assignment->quiz?->questions ?? [],
+                'questions' => $questions,
             ],
             'performance' => [
                 'total_assigned_students' => $totalAssigned,
@@ -237,6 +308,13 @@ class TeacherQuizController extends Controller
                 'highest_score' => $scores->isNotEmpty() ? round((float) $scores->max(), 1) : null,
                 'lowest_score' => $scores->isNotEmpty() ? round((float) $scores->min(), 1) : null,
                 'completion_rate' => $totalAssigned > 0 ? round(($completedStudentIds / $totalAssigned) * 100, 1) : null,
+            ],
+            'analytics' => [
+                'question_accuracy' => $questionAccuracy,
+                'most_missed' => $mostMissed,
+                'answer_breakdown' => ['correct' => $totalCorrect, 'incorrect' => $totalIncorrect],
+                'score_distribution' => $buckets,
+                'submission_trend' => $submissionTrend,
             ],
             'student_results' => $attempts->map(function (LearningSession $s) {
                 $total = (int) ($s->result['total'] ?? 0);

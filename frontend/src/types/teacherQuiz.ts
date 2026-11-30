@@ -50,6 +50,29 @@ export interface TeacherQuizDetailPayload {
     lowest_score: number | null;
     completion_rate: number | null;
   };
+  analytics?: {
+    question_accuracy: {
+      index: number;
+      label: string;
+      prompt: string;
+      type: string;
+      correct_count: number;
+      incorrect_count: number;
+      attempt_count: number;
+      accuracy_rate: number | null;
+    }[];
+    most_missed: {
+      index: number;
+      label: string;
+      prompt: string;
+      incorrect_count: number;
+      attempt_count: number;
+      accuracy_rate: number | null;
+    }[];
+    answer_breakdown: { correct: number; incorrect: number };
+    score_distribution: { label: string; count: number }[];
+    submission_trend: { date: string; submissions: number; completed: number }[];
+  };
   student_results: {
     session_id: string;
     student_id: number;

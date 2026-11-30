@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowLeft, Award, CheckCircle2, ChevronDown, ChevronUp, ClipboardCheck, TrendingUp, XCircle } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { DonutChart, SimpleBarChart, TrendLineChart } from "../components/AnalyticsCharts";
 import { getStudentPerformance } from "../services/teacherPerformance";
 import type { StudentPerformanceDetailPayload } from "../types/teacherPerformance";
 
@@ -67,7 +68,7 @@ export function TeacherStudentPerformancePage() {
     );
   }
 
-  const { student, summary, topics_to_improve, history } = data;
+  const { student, summary, score_progression, score_distribution, answer_breakdown, activity_over_time, topics_to_improve, history } = data;
 
   return (
     <div className="page">
@@ -100,6 +101,55 @@ export function TeacherStudentPerformancePage() {
           <div><strong>{formatPct(summary.highest_score)}</strong><small>Highest Score</small></div>
         </article>
       </section>
+
+      {/* Student Analytics Charts */}
+      <div className="grid gap-4 md:grid-cols-2 mb-6">
+        <section className="study-result mt-0" aria-label="Student score progression">
+          <h2 className="mt-0">Score Progression</h2>
+          <TrendLineChart
+            data={score_progression ?? []}
+            dataKey="percentage"
+            name="Score (%)"
+            emptyText="No completed quizzes yet to plot score progression."
+          />
+        </section>
+
+        <section className="study-result mt-0" aria-label="Quiz score distribution">
+          <h2 className="mt-0">Score Distribution</h2>
+          <SimpleBarChart
+            data={score_distribution ?? []}
+            xKey="label"
+            bars={[{ key: "count", name: "Quizzes", color: "#6d3ceb" }]}
+            emptyText="No completed quizzes yet."
+          />
+        </section>
+
+        <section className="study-result mt-0" aria-label="Correct vs incorrect answers">
+          <h2 className="mt-0">Correct vs. Incorrect Answers</h2>
+          <DonutChart
+            data={
+              answer_breakdown
+                ? [
+                    { name: "Correct", value: answer_breakdown.correct },
+                    { name: "Incorrect", value: answer_breakdown.incorrect },
+                  ]
+                : []
+            }
+            colors={["#10b981", "#ef4444"]}
+            emptyText="No graded answers yet."
+          />
+        </section>
+
+        <section className="study-result mt-0" aria-label="Student activity over time">
+          <h2 className="mt-0">Activity Over Time</h2>
+          <SimpleBarChart
+            data={activity_over_time ?? []}
+            xKey="date"
+            bars={[{ key: "attempts", name: "Attempts", color: "#3b82f6" }]}
+            emptyText="No quiz activity recorded yet."
+          />
+        </section>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <section className="study-result mt-0 lg:col-span-2" aria-label="Quiz history">

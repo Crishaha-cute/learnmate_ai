@@ -114,8 +114,7 @@ class TeacherDashboardTest extends TestCase
         AssignmentSubmission::create(['assignment_id' => $upcomingAssignment->id, 'student_id' => $student1->id, 'status' => 'reviewed']);
         AssignmentSubmission::create(['assignment_id' => $otherAssignment->id, 'student_id' => $student2->id, 'status' => 'pending']);
 
-        StudyMaterial::create([
-            'user_id' => $teacherA->id,
+        $teacherA->studyMaterials()->create([
             'title' => 'Mitosis Study Guide',
             'type' => 'note',
             'content' => 'Notes',

@@ -111,6 +111,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:student')->prefix('student')->group(function () {
         Route::get('/classrooms', [StudentClassroomController::class, 'index']);
         Route::post('/classrooms/join', [StudentClassroomController::class, 'join'])->middleware('throttle:20,1');
+        Route::get('/classrooms/{id}', [StudentClassroomController::class, 'show'])->whereNumber('id');
+        Route::get('/classrooms/{id}/materials', [StudentClassroomController::class, 'materials'])->whereNumber('id');
+        Route::get('/classrooms/{id}/quizzes', [StudentClassroomController::class, 'quizzes'])->whereNumber('id');
+        Route::get('/classrooms/{id}/classmates', [StudentClassroomController::class, 'classmates'])->whereNumber('id');
+        Route::delete('/classrooms/{id}/leave', [StudentClassroomController::class, 'leave'])->whereNumber('id');
         Route::get('/assigned-quizzes', [StudentAssignedQuizController::class, 'index']);
         Route::get('/assigned-quizzes/sessions/{sessionId}', [StudentAssignedQuizController::class, 'session']);
         Route::get('/assigned-quizzes/{id}', [StudentAssignedQuizController::class, 'show'])->whereNumber('id');

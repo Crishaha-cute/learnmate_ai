@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { DonutChart, SimpleBarChart, TrendLineChart } from "../components/AnalyticsCharts";
 import { useAuth } from "../hooks/useAuth";
 import { apiUrl } from "../services/api";
 import { getTeacherDashboard } from "../services/teacherDashboard";
@@ -184,15 +185,68 @@ export function TeacherDashboardPage() {
             <span><FolderPlus aria-hidden="true" /></span>
             Create Classroom
           </Link>
-          <Link to="/teacher/materials?upload=1">
+          <Link to="/teacher/classrooms">
             <span><FileUp aria-hidden="true" /></span>
             Upload Material
           </Link>
-          <Link to="/teacher/students">
+          <Link to="/teacher/performance">
             <span><Users aria-hidden="true" /></span>
             View Students
           </Link>
         </div>
+      </section>
+
+      {/* Visual Analytics */}
+      <section className="grid gap-4 lg:grid-cols-3 mt-6" aria-label="Dashboard analytics charts">
+        <article className="study-result mt-0">
+          <div className="section-heading">
+            <h2>Performance Trend</h2>
+            <Link to="/teacher/performance">Details</Link>
+          </div>
+          {loading ? (
+            <div className="h-56 rounded-xl bg-violet-50 animate-pulse" />
+          ) : (
+            <TrendLineChart
+              data={data?.analytics?.performance_trend ?? []}
+              emptyText="No completed quiz scores yet."
+            />
+          )}
+        </article>
+
+        <article className="study-result mt-0">
+          <div className="section-heading">
+            <h2>Quiz Completion</h2>
+          </div>
+          {loading ? (
+            <div className="h-56 rounded-xl bg-violet-50 animate-pulse" />
+          ) : (
+            <DonutChart
+              data={data?.analytics?.completion_status ?? []}
+              emptyText="No quiz activity recorded yet."
+            />
+          )}
+        </article>
+
+        <article className="study-result mt-0">
+          <div className="section-heading">
+            <h2>Classroom Comparison</h2>
+          </div>
+          {loading ? (
+            <div className="h-56 rounded-xl bg-violet-50 animate-pulse" />
+          ) : (
+            <SimpleBarChart
+              data={data?.analytics?.classroom_comparison ?? []}
+              xKey="classroom_name"
+              unit="%"
+              domain={[0, 100]}
+              bars={[
+                { key: "average_score", name: "Avg Score (%)", color: "#6d3ceb" },
+                { key: "completion_rate", name: "Completion (%)", color: "#34d399" },
+              ]}
+              emptyText="Create a classroom and assign quizzes to compare performance."
+            />
+          )}
+        </article>
       </section>
 
       {/* Main Dashboard Sections */}

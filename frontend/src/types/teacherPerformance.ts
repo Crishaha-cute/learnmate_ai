@@ -42,6 +42,9 @@ export interface StudentPerformanceRow {
   completed_count: number;
   average_score: number | null;
   highest_score: number | null;
+  total_correct_answers?: number;
+  total_answered_questions?: number;
+  accuracy_rate?: number | null;
   last_activity_at: string | null;
 }
 
@@ -58,6 +61,15 @@ export interface PerformanceOverviewPayload {
   summary: PerformanceSummary;
   score_distribution: ScoreBucket[];
   trend: PerformanceTrendPoint[];
+  classroom_comparison?: {
+    classroom_id: number;
+    classroom_name: string;
+    average_score: number;
+    completion_rate: number;
+    attempts_count: number;
+  }[];
+  answer_breakdown?: { correct: number; incorrect: number };
+  leaderboard?: StudentPerformanceRow[];
   materials: MaterialPerformanceRow[];
   students: StudentPerformanceRow[];
   not_attempted_students: { id: number; name: string; email: string }[];
@@ -111,6 +123,10 @@ export interface StudentPerformanceDetailPayload {
     classrooms: { id: number; name: string }[];
   };
   summary: PerformanceSummary;
+  score_progression?: { date: string; quiz_title: string; percentage: number }[];
+  score_distribution?: ScoreBucket[];
+  answer_breakdown?: { correct: number; incorrect: number };
+  activity_over_time?: { date: string; attempts: number }[];
   topics_to_improve: MissedTopicItem[];
   history: {
     session_id: string;

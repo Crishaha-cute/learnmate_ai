@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Award, CheckCircle2, ClipboardCheck, Lock, Pencil, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { DonutChart, SimpleBarChart } from "../components/AnalyticsCharts";
 import { Modal } from "../components/Modal";
 import { ApiError } from "../services/api";
 import {
@@ -144,7 +145,7 @@ export function TeacherQuizDetailPage() {
   }
 
   if (!data) return null;
-  const { quiz, performance, student_results } = data;
+  const { quiz, performance, analytics, student_results } = data;
 
   return (
     <div className="page">
@@ -213,6 +214,76 @@ export function TeacherQuizDetailPage() {
           </div>
         </article>
       </section>
+
+      {/* Quiz Analytics Charts */}
+      <div className="grid gap-4 md:grid-cols-2 mb-6">
+        <section className="study-result mt-0" aria-label="Question-level accuracy">
+          <h2 className="mt-0">Question-Level Accuracy (%)</h2>
+          <SimpleBarChart
+            data={(analytics?.question_accuracy ?? []).filter((q) => q.accuracy_rate !== null)}
+            xKey="label"
+            unit="%"
+            domain={[0, 100]}
+            bars={[{ key: "accuracy_rate", name: "Accuracy (%)", color: "#6d3ceb" }]}
+            emptyText="No completed submissions yet to calculate question accuracy."
+          />
+        </section>
+
+        <section className="study-result mt-0" aria-label="Correct vs incorrect answers">
+          <h2 className="mt-0">Correct vs. Incorrect Answers</h2>
+          <DonutChart
+            data={
+              analytics?.answer_breakdown
+                ? [
+                    { name: "Correct", value: analytics.answer_breakdown.correct },
+                    { name: "Incorrect", value: analytics.answer_breakdown.incorrect },
+                  ]
+                : []
+            }
+            colors={["#10b981", "#ef4444"]}
+            emptyText="No graded answers yet."
+          />
+        </section>
+
+        <section className="study-result mt-0" aria-label="Score distribution">
+          <h2 className="mt-0">Score Distribution</h2>
+          <SimpleBarChart
+            data={performance.students_completed > 0 ? (analytics?.score_distribution ?? []) : []}
+            xKey="label"
+            bars={[{ key: "count", name: "Students", color: "#3b82f6" }]}
+            emptyText="No completed submissions yet."
+          />
+        </section>
+
+        <section className="study-result mt-0" aria-label="Submission and completion trends">
+          <h2 className="mt-0">Submission & Completion Trends</h2>
+          <SimpleBarChart
+            data={analytics?.submission_trend ?? []}
+            xKey="date"
+            bars={[
+              { key: "submissions", name: "Started", color: "#94a3b8" },
+              { key: "completed", name: "Completed", color: "#10b981" },
+            ]}
+            emptyText="No submission activity yet."
+          />
+        </section>
+      </div>
+
+      {analytics?.most_missed && analytics.most_missed.length > 0 && (
+        <section className="study-result mt-0 mb-6" aria-label="Most frequently missed questions">
+          <h2 className="mt-0">Most Frequently Missed Questions</h2>
+          <ul className="activity-list">
+            {analytics.most_missed.map((q) => (
+              <li key={q.index}>
+                <strong className="text-sm text-slate-900">{q.label}. {q.prompt}</strong>
+                <time>
+                  Missed {q.incorrect_count}/{q.attempt_count} times · Accuracy: {q.accuracy_rate}%
+                </time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Student Results */}

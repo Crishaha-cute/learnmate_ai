@@ -153,7 +153,7 @@ class StudentAssignedQuizController extends Controller
 
             $session = $student->learningSessions()->create([
                 'activity_type' => 'generated_quiz',
-                'source_type' => 'generated_quiz',
+                'source_type' => 'assigned_quiz_'.($completedCount + 1),
                 'source_id' => $quiz->id,
                 'assignment_id' => $assignment->id,
                 'activity_date' => $recorder->date($student),

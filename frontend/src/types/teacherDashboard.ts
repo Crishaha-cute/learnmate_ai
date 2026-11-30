@@ -52,4 +52,15 @@ export interface TeacherDashboardPayload {
   classrooms: TeacherClassroomSummary[];
   upcoming_deadlines: TeacherDeadlineItem[];
   recent_activity: TeacherActivityItem[];
+  analytics?: {
+    performance_trend: { date: string; average_score: number; attempts: number }[];
+    completion_status: { name: string; value: number }[];
+    classroom_comparison: {
+      classroom_id: number;
+      classroom_name: string;
+      average_score: number;
+      completion_rate: number;
+      attempts: number;
+    }[];
+  };
 }

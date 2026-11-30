@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Assignment;
 use App\Models\Classroom;
 use App\Models\ClassroomEnrollment;
 use App\Models\ClassroomMaterial;
@@ -167,6 +168,28 @@ class TeacherPerformanceController extends Controller
             ];
         })->values();
 
+        $scoreProgression = $attempts
+            ->filter(fn (LearningSession $s) => $s->completed_at !== null && $this->scorePercent($s) !== null)
+            ->sortBy('completed_at')
+            ->map(fn (LearningSession $s) => [
+                'date' => $s->completed_at->toDateString(),
+                'quiz_title' => $quizzes->get($s->source_id)?->title ?? $s->title,
+                'percentage' => $this->scorePercent($s),
+            ])
+            ->values();
+
+        $scoreDistribution = $this->buildScoreDistribution($attempts);
+        $answerBreakdown = $this->buildAnswerBreakdown($attempts);
+        $activityOverTime = $attempts
+            ->groupBy(fn (LearningSession $s) => ($s->completed_at ?? $s->started_at ?? $s->created_at)?->toDateString() ?? '')
+            ->filter(fn ($group, $date) => $date !== '')
+            ->sortKeys()
+            ->map(fn (Collection $group, string $date) => [
+                'date' => $date,
+                'attempts' => $group->count(),
+            ])
+            ->values();
+
         return response()->json([
             'student' => [
                 'id' => $student->id,
@@ -178,6 +201,10 @@ class TeacherPerformanceController extends Controller
                 ])->values(),
             ],
             'summary' => $summary,
+            'score_progression' => $scoreProgression,
+            'score_distribution' => $scoreDistribution,
+            'answer_breakdown' => $answerBreakdown,
+            'activity_over_time' => $activityOverTime,
             'topics_to_improve' => $missedTopics,
             'history' => $history,
         ]);
@@ -243,9 +270,21 @@ class TeacherPerformanceController extends Controller
             abort(403, 'Forbidden.');
         }
 
+        $assignedQuizIds = $scopedClassroomIds === []
+            ? collect()
+            : Assignment::query()
+                ->whereIn('classroom_id', $scopedClassroomIds)
+                ->whereNotNull('generated_quiz_id')
+                ->pluck('generated_quiz_id');
+
         $quizQuery = GeneratedQuiz::query()
             ->whereIn('classroom_id', $scopedClassroomIds ?: [-1])
-            ->whereNotNull('classroom_material_id');
+            ->where(function ($q) use ($assignedQuizIds) {
+                $q->whereNotNull('classroom_material_id');
+                if ($assignedQuizIds->isNotEmpty()) {
+                    $q->orWhereIn('id', $assignedQuizIds);
+                }
+            });
 
         if ($selectedMaterialId !== null) {
             $quizQuery->where('classroom_material_id', $selectedMaterialId);
@@ -342,11 +381,19 @@ class TeacherPerformanceController extends Controller
             ];
         })->values();
 
-        // Student breakdown
+        // Student breakdown (deduplicating best completed attempt per quiz for leaderboard accuracy)
         $studentsBreakdown = $uniqueStudents->map(function (User $student) use ($attempts) {
             $stAttempts = $attempts->where('user_id', $student->id);
             $stSummary = $this->summarizeAttempts($stAttempts);
             $last = $stAttempts->first();
+
+            $bestPerQuiz = $stAttempts
+                ->filter(fn (LearningSession $s) => $s->completed_at !== null && is_array($s->result))
+                ->groupBy(fn (LearningSession $s) => (string) ($s->assignment_id ?? $s->source_id))
+                ->map(fn (Collection $group) => $group->sortByDesc(fn (LearningSession $s) => (int) ($s->result['score'] ?? 0))->first())
+                ->filter();
+
+            $breakdown = $this->buildAnswerBreakdown($bestPerQuiz);
 
             return [
                 'id' => $student->id,
@@ -356,16 +403,46 @@ class TeacherPerformanceController extends Controller
                 'completed_count' => $stSummary['completed_attempts'],
                 'average_score' => $stSummary['average_score'],
                 'highest_score' => $stSummary['highest_score'],
+                'total_correct_answers' => $breakdown['correct'],
+                'total_answered_questions' => $breakdown['answered'],
+                'accuracy_rate' => $breakdown['accuracy_rate'],
                 'last_activity_at' => $last ? ($last->completed_at ?? $last->started_at ?? $last->created_at)?->toISOString() : null,
             ];
         })->values();
 
         $missedTopics = $this->extractMissedTopics($attempts, $quizzes, $materialTitleMap);
+        $answerBreakdown = $this->buildAnswerBreakdown($attempts);
+
+        $classroomComparison = $teacherClassrooms->map(function (Classroom $c) use ($quizzes, $attempts) {
+            $cQuizIds = $quizzes->where('classroom_id', $c->id)->keys();
+            $cAttempts = $attempts->whereIn('source_id', $cQuizIds);
+            $cSummary = $this->summarizeAttempts($cAttempts);
+
+            return [
+                'classroom_id' => $c->id,
+                'classroom_name' => $c->name,
+                'average_score' => $cSummary['average_score'] ?? 0,
+                'completion_rate' => $cSummary['completion_rate'] ?? 0,
+                'attempts_count' => $cSummary['total_attempts'],
+            ];
+        })->values();
+
+        $leaderboard = $studentsBreakdown
+            ->filter(fn (array $s) => $s['completed_count'] > 0)
+            ->sort(function (array $a, array $b) {
+                return [$b['total_correct_answers'], $b['accuracy_rate'] ?? -1, $b['average_score'] ?? -1]
+                    <=> [$a['total_correct_answers'], $a['accuracy_rate'] ?? -1, $a['average_score'] ?? -1];
+            })
+            ->take(5)
+            ->values();
 
         return [
             'summary' => $summary,
             'score_distribution' => $buckets,
             'trend' => $trend,
+            'classroom_comparison' => $classroomComparison,
+            'answer_breakdown' => $answerBreakdown,
+            'leaderboard' => $leaderboard,
             'materials' => $materialsBreakdown,
             'students' => $studentsBreakdown,
             'not_attempted_students' => $notAttemptedStudents,
@@ -422,6 +499,70 @@ class TeacherPerformanceController extends Controller
         $score = (int) ($session->result['score'] ?? 0);
 
         return round(($score / $total) * 100, 1);
+    }
+
+    /**
+     * @return array<int, array{label: string, count: int}>
+     */
+    private function buildScoreDistribution(Collection $attempts): array
+    {
+        $buckets = [
+            ['label' => '0–49%', 'count' => 0],
+            ['label' => '50–69%', 'count' => 0],
+            ['label' => '70–84%', 'count' => 0],
+            ['label' => '85–100%', 'count' => 0],
+        ];
+        foreach ($attempts as $attempt) {
+            $pct = $this->scorePercent($attempt);
+            if ($pct === null) {
+                continue;
+            }
+            if ($pct < 50) {
+                $buckets[0]['count']++;
+            } elseif ($pct < 70) {
+                $buckets[1]['count']++;
+            } elseif ($pct < 85) {
+                $buckets[2]['count']++;
+            } else {
+                $buckets[3]['count']++;
+            }
+        }
+
+        return $buckets;
+    }
+
+    /**
+     * @return array{correct: int, incorrect: int, answered: int, accuracy_rate: float|null}
+     */
+    private function buildAnswerBreakdown(Collection $attempts): array
+    {
+        $correct = 0;
+        $incorrect = 0;
+        foreach ($attempts as $attempt) {
+            if ($attempt->completed_at === null || ! is_array($attempt->result)) {
+                continue;
+            }
+            foreach ($attempt->result['questions'] ?? [] as $rq) {
+                $answerText = trim((string) ($rq['answer'] ?? ''));
+                if ($answerText === '') {
+                    continue;
+                }
+                if (! empty($rq['correct'])) {
+                    $correct++;
+                } else {
+                    $incorrect++;
+                }
+            }
+        }
+
+        $answered = $correct + $incorrect;
+
+        return [
+            'correct' => $correct,
+            'incorrect' => $incorrect,
+            'answered' => $answered,
+            'accuracy_rate' => $answered > 0 ? round(($correct / $answered) * 100, 1) : null,
+        ];
     }
 
     /**

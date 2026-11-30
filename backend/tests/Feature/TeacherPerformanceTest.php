@@ -79,8 +79,7 @@ class TeacherPerformanceTest extends TestCase
             'extraction_status' => 'complete',
         ]);
 
-        $quizA = GeneratedQuiz::create([
-            'user_id' => $student1->id,
+        $quizA = $student1->generatedQuizzes()->create([
             'classroom_id' => $classA->id,
             'classroom_material_id' => $materialA->id,
             'title' => 'Cell Organelles',
@@ -89,12 +88,12 @@ class TeacherPerformanceTest extends TestCase
             'questions' => [
                 ['type' => 'multiple_choice', 'prompt' => 'What makes ATP?', 'options' => ['Mitochondria', 'Ribosome', 'Nucleus', 'Golgi'], 'answers' => ['Mitochondria'], 'explanation' => 'Powerhouse'],
                 ['type' => 'multiple_choice', 'prompt' => 'What makes proteins?', 'options' => ['Ribosome', 'Lysosome', 'Vacuole', 'Cilium'], 'answers' => ['Ribosome'], 'explanation' => 'Protein synthesis'],
+                ['type' => 'multiple_choice', 'prompt' => 'Control center?', 'options' => ['Nucleus', 'Lysosome', 'Vacuole', 'Cilium'], 'answers' => ['Nucleus'], 'explanation' => 'Holds DNA'],
             ],
         ]);
 
-        // Completed attempt (50% score)
-        LearningSession::create([
-            'user_id' => $student1->id,
+        // Completed attempt (1 correct, 1 incorrect, 1 unanswered -> accuracy = 1/2 = 50%, score = 1/3 = 33.3%)
+        $student1->learningSessions()->create([
             'activity_type' => 'generated_quiz',
             'source_type' => 'generated_quiz',
             'source_id' => $quizA->id,
@@ -105,19 +104,19 @@ class TeacherPerformanceTest extends TestCase
             'progress' => ['answers' => ['0' => 'Mitochondria', '1' => 'Lysosome'], 'position' => 1],
             'result' => [
                 'score' => 1,
-                'total' => 2,
+                'total' => 3,
                 'questions' => [
                     ['correct' => true, 'answer' => 'Mitochondria', 'expected' => ['Mitochondria'], 'explanation' => 'Powerhouse'],
                     ['correct' => false, 'answer' => 'Lysosome', 'expected' => ['Ribosome'], 'explanation' => 'Protein synthesis'],
+                    ['correct' => false, 'answer' => '', 'expected' => ['Nucleus'], 'explanation' => 'Holds DNA'],
                 ],
             ],
         ]);
 
         // Incomplete attempt
-        LearningSession::create([
-            'user_id' => $student1->id,
+        $student1->learningSessions()->create([
             'activity_type' => 'generated_quiz',
-            'source_type' => 'generated_quiz',
+            'source_type' => 'assigned_quiz_2',
             'source_id' => $quizA->id,
             'activity_date' => now()->toDateString(),
             'title' => 'Cell Organelles',
@@ -134,32 +133,40 @@ class TeacherPerformanceTest extends TestCase
         $this->actingAs($teacherB)->getJson("/api/teacher/materials/{$materialA->id}/performance")->assertForbidden();
         $this->actingAs($teacherB)->getJson("/api/teacher/students/{$student1->id}/performance")->assertNotFound();
 
-        // Teacher A sees accurate metrics
+        // Teacher A sees accurate metrics (unanswered question NOT counted as incorrect!)
         $this->actingAs($teacherA)
             ->getJson('/api/teacher/performance/overview')
             ->assertOk()
             ->assertJsonPath('summary.students_attempted', 1)
             ->assertJsonPath('summary.total_attempts', 2)
             ->assertJsonPath('summary.completed_attempts', 1)
-            ->assertJsonPath('summary.average_score', 50)
+            ->assertJsonPath('summary.average_score', 33.3)
             ->assertJsonPath('summary.completion_rate', 50)
-            ->assertJsonPath('summary.highest_score', 50)
-            ->assertJsonPath('summary.lowest_score', 50)
+            ->assertJsonPath('summary.highest_score', 33.3)
+            ->assertJsonPath('summary.lowest_score', 33.3)
             ->assertJsonPath('summary.not_attempted_count', 1)
+            ->assertJsonPath('answer_breakdown.correct', 1)
+            ->assertJsonPath('answer_breakdown.incorrect', 1)
+            ->assertJsonPath('answer_breakdown.answered', 2)
+            ->assertJsonPath('answer_breakdown.accuracy_rate', 50)
+            ->assertJsonPath('leaderboard.0.total_correct_answers', 1)
             ->assertJsonPath('missed_topics.0.prompt', 'What makes proteins?');
 
         // Material & student detail endpoints
         $this->actingAs($teacherA)
             ->getJson("/api/teacher/materials/{$materialA->id}/performance")
             ->assertOk()
-            ->assertJsonPath('summary.average_score', 50)
+            ->assertJsonPath('summary.average_score', 33.3)
             ->assertJsonCount(2, 'attempts');
 
         $this->actingAs($teacherA)
             ->getJson("/api/teacher/students/{$student1->id}/performance")
             ->assertOk()
-            ->assertJsonPath('summary.average_score', 50)
+            ->assertJsonPath('summary.average_score', 33.3)
+            ->assertJsonPath('answer_breakdown.correct', 1)
+            ->assertJsonPath('answer_breakdown.incorrect', 1)
+            ->assertJsonPath('answer_breakdown.accuracy_rate', 50)
             ->assertJsonCount(2, 'history')
-            ->assertJsonCount(1, 'topics_to_improve');
+            ->assertJsonCount(2, 'topics_to_improve');
     }
 }

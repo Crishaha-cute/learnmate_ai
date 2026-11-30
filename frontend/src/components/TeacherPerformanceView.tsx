@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { DonutChart, SimpleBarChart, TrendLineChart } from "./AnalyticsCharts";
 import { getClassroomPerformance, getTeacherPerformanceOverview } from "../services/teacherPerformance";
 import type { PerformanceOverviewPayload } from "../types/teacherPerformance";
 
@@ -73,7 +74,6 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
   };
 
   const summary = data?.summary;
-  const maxBucket = Math.max(1, ...(data?.score_distribution.map((b) => b.count) ?? [1]));
   const hasActiveFilters = Boolean(
     (!fixedClassroomId && classroomId) || materialId || studentId || dateFrom || dateTo
   );
@@ -229,21 +229,13 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
             </h2>
           </div>
           {loading ? (
-            <div className="h-36 rounded-xl bg-violet-50 animate-pulse" />
+            <div className="h-56 rounded-xl bg-violet-50 animate-pulse" />
           ) : (summary?.completed_attempts ?? 0) > 0 && data ? (
-            <div className="space-y-3 mt-2">
-              {data.score_distribution.map((bucket) => (
-                <div key={bucket.label} className="space-y-1">
-                  <div className="flex justify-between text-xs font-semibold text-slate-700">
-                    <span>{bucket.label}</span>
-                    <span>{bucket.count} {bucket.count === 1 ? "attempt" : "attempts"}</span>
-                  </div>
-                  <div className="progress-track">
-                    <span style={{ width: `${Math.round((bucket.count / maxBucket) * 100)}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <SimpleBarChart
+              data={data.score_distribution}
+              xKey="label"
+              bars={[{ key: "count", name: "Attempts", color: "#6d3ceb" }]}
+            />
           ) : (
             <p className="storage-note mb-0">No completed quiz attempts yet to display score distribution.</p>
           )}
@@ -257,25 +249,95 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
             </h2>
           </div>
           {loading ? (
-            <div className="h-36 rounded-xl bg-violet-50 animate-pulse" />
-          ) : data && data.trend.length > 0 ? (
-            <div className="space-y-2 mt-2 max-h-48 overflow-y-auto">
-              {data.trend.map((pt) => (
-                <div key={pt.date} className="flex items-center gap-3 text-xs">
-                  <span className="w-24 text-slate-500 shrink-0">{pt.date}</span>
-                  <div className="progress-track flex-1">
-                    <span style={{ width: `${Math.min(100, pt.average_score)}%` }} />
-                  </div>
-                  <span className="w-24 text-right font-semibold text-slate-800 shrink-0">
-                    {pt.average_score}% ({pt.attempts})
-                  </span>
-                </div>
-              ))}
-            </div>
+            <div className="h-56 rounded-xl bg-violet-50 animate-pulse" />
           ) : (
-            <p className="storage-note mb-0">Not enough completed quiz data to display trends over time.</p>
+            <TrendLineChart
+              data={data?.trend ?? []}
+              emptyText="Not enough completed quiz data to display trends over time."
+            />
           )}
         </section>
+
+        <section className="study-result mt-0" aria-label="Correct vs incorrect answers">
+          <div className="section-heading">
+            <h2 className="flex items-center gap-2 m-0">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600" aria-hidden="true" />
+              <span>Correct vs. Incorrect Answers</span>
+            </h2>
+          </div>
+          {loading ? (
+            <div className="h-56 rounded-xl bg-violet-50 animate-pulse" />
+          ) : (
+            <DonutChart
+              data={
+                data?.answer_breakdown
+                  ? [
+                      { name: "Correct", value: data.answer_breakdown.correct },
+                      { name: "Incorrect", value: data.answer_breakdown.incorrect },
+                    ]
+                  : []
+              }
+              colors={["#10b981", "#ef4444"]}
+              emptyText="No graded answers recorded yet."
+            />
+          )}
+        </section>
+
+        {!fixedClassroomId ? (
+          <section className="study-result mt-0" aria-label="Classroom performance comparison">
+            <div className="section-heading">
+              <h2 className="flex items-center gap-2 m-0">
+                <BarChart3 className="w-5 h-5 text-violet-600" aria-hidden="true" />
+                <span>Classroom Comparison</span>
+              </h2>
+            </div>
+            {loading ? (
+              <div className="h-56 rounded-xl bg-violet-50 animate-pulse" />
+            ) : (
+              <SimpleBarChart
+                data={data?.classroom_comparison ?? []}
+                xKey="classroom_name"
+                unit="%"
+                domain={[0, 100]}
+                bars={[
+                  { key: "average_score", name: "Avg Score (%)", color: "#6d3ceb" },
+                  { key: "completion_rate", name: "Completion (%)", color: "#34d399" },
+                ]}
+                emptyText="No classroom quiz data yet."
+              />
+            )}
+          </section>
+        ) : (
+          <section className="study-result mt-0" aria-label="Top performers leaderboard">
+            <div className="section-heading">
+              <h2 className="flex items-center gap-2 m-0">
+                <Award className="w-5 h-5 text-amber-500" aria-hidden="true" />
+                <span>Top Performers Leaderboard</span>
+              </h2>
+            </div>
+            {loading ? (
+              <div className="h-56 rounded-xl bg-violet-50 animate-pulse" />
+            ) : data?.leaderboard && data.leaderboard.length > 0 ? (
+              <div className="space-y-3 mt-2">
+                {data.leaderboard.map((st, idx) => (
+                  <div key={st.id} className="space-y-1">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span className="text-slate-800">#{idx + 1} {st.name}</span>
+                      <span className="text-violet-700">
+                        {st.total_correct_answers ?? 0} correct · {st.accuracy_rate ?? st.average_score ?? 0}% acc
+                      </span>
+                    </div>
+                    <div className="progress-track">
+                      <span style={{ width: `${Math.min(100, st.accuracy_rate ?? st.average_score ?? 0)}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="storage-note mb-0">Complete at least one quiz to populate the leaderboard.</p>
+            )}
+          </section>
+        )}
       </div>
 
       {/* Performance by Material */}
