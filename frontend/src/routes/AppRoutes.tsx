@@ -24,6 +24,13 @@ import { TeacherDashboardPage } from "../pages/TeacherDashboardPage";
 import { TeacherProfilePage } from "../pages/TeacherProfilePage";
 import { TeacherClassroomsPage } from "../pages/TeacherClassroomsPage";
 import { TeacherClassroomDetailsPage } from "../pages/TeacherClassroomDetailsPage";
+import { TeacherPerformancePage } from "../pages/TeacherPerformancePage";
+import { TeacherMaterialPerformancePage } from "../pages/TeacherMaterialPerformancePage";
+import { TeacherStudentPerformancePage } from "../pages/TeacherStudentPerformancePage";
+import { TeacherQuizzesPage } from "../pages/TeacherQuizzesPage";
+import { TeacherCreateQuizPage } from "../pages/TeacherCreateQuizPage";
+import { TeacherQuizDetailPage } from "../pages/TeacherQuizDetailPage";
+import { AssignedQuizTakePage } from "../pages/AssignedQuizTakePage";
 import { StudentClassroomsPage } from "../pages/StudentClassroomsPage";
 import { TeacherShell } from "../layouts/TeacherShell";
 
@@ -67,12 +74,18 @@ export function AppRoutes() {
    <Route path="/teacher/profile" element={<TeacherProfilePage />} />
    <Route path="/teacher/classrooms" element={<TeacherClassroomsPage />} />
    <Route path="/teacher/classrooms/:id" element={<TeacherClassroomDetailsPage />} />
+   <Route path="/teacher/performance" element={<TeacherPerformancePage />} />
+   <Route path="/teacher/performance/materials/:id" element={<TeacherMaterialPerformancePage />} />
+   <Route path="/teacher/performance/students/:id" element={<TeacherStudentPerformancePage />} />
    <Route path="/teacher/materials" element={<TeacherModuleStub title="Learning Materials" description="Teacher learning material uploads will be enabled here." />} />
-   <Route path="/teacher/assignments" element={<TeacherModuleStub title="Assignments" description="Assignment creation and submission review will be enabled here." />} />
+   <Route path="/teacher/quizzes" element={<TeacherQuizzesPage />} />
+   <Route path="/teacher/quizzes/create" element={<TeacherCreateQuizPage />} />
+   <Route path="/teacher/quizzes/:id" element={<TeacherQuizDetailPage />} />
+   <Route path="/teacher/assignments" element={<Navigate to="/teacher/quizzes" replace />} />
    <Route path="/teacher/students" element={<TeacherModuleStub title="Students" description="Enrolled student rosters and performance tracking will be enabled here." />} />
   </Route>
   <Route path="/choose-pet" element={<ChoosePetPage />} /><Route path="/name-pet" element={<NamePetPage />} />
-  <Route element={<ProtectedShell />}><Route path="/quiz/:sessionId" element={<GeneratedQuizPage />} /><Route path="/learning" element={<LearningPage />} /><Route path="/learning/:sessionId" element={<LearningSessionPage />} /><Route path="/dashboard" element={<DashboardPage />} /><Route path="/documents" element={<DocumentsPage />} /><Route path="/materials" element={<Navigate to="/documents" replace />} /><Route path="/classrooms" element={<StudentClassroomsPage />} /><Route path="/classrooms/:id" element={<StudentClassroomsPage />} /><Route path="/pets" element={<PetsPage />} /><Route path="/quizzes" element={<QuizzesPage />} /><Route path="/leaderboard" element={<LeaderboardPage />} /><Route path="/flashcards" element={<FlashcardsPage />} /><Route path="/tutor" element={<StudyAssistantPage />} /><Route path="/progress" element={<ProgressPage />} /><Route path="/profile" element={<ProfilePage />} /><Route path="/settings" element={<SettingsPage />} /></Route>
+  <Route element={<ProtectedShell />}><Route path="/quiz/:sessionId" element={<GeneratedQuizPage />} /><Route path="/assigned-quizzes/session/:sessionId" element={<AssignedQuizTakePage />} /><Route path="/learning" element={<LearningPage />} /><Route path="/learning/:sessionId" element={<LearningSessionPage />} /><Route path="/dashboard" element={<DashboardPage />} /><Route path="/documents" element={<DocumentsPage />} /><Route path="/materials" element={<Navigate to="/documents" replace />} /><Route path="/classrooms" element={<StudentClassroomsPage />} /><Route path="/classrooms/:id" element={<StudentClassroomsPage />} /><Route path="/pets" element={<PetsPage />} /><Route path="/quizzes" element={<QuizzesPage />} /><Route path="/leaderboard" element={<LeaderboardPage />} /><Route path="/flashcards" element={<FlashcardsPage />} /><Route path="/tutor" element={<StudyAssistantPage />} /><Route path="/progress" element={<ProgressPage />} /><Route path="/profile" element={<ProfilePage />} /><Route path="/settings" element={<SettingsPage />} /></Route>
   <Route path="*" element={<Navigate to="/" replace />} />
   <Route path="/forgot-password" element={<PasswordRecoveryPage />} /><Route path="/reset-password" element={<PasswordRecoveryPage reset />} /><Route path="/verify-email" element={<VerifyEmailPage />} />
  </Routes>;

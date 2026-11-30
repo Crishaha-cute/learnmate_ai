@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GraduationCap, LayoutDashboard, LogOut, UserRound } from "lucide-react";
+import { BarChart3, GraduationCap, LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { ActionIcon } from "../components/ActionIcon";
 import { Brand } from "../components/Brand";
@@ -67,6 +67,10 @@ export function TeacherShell() {
             <GraduationCap aria-hidden="true" />
             <span>Classrooms</span>
           </NavLink>
+          <NavLink to="/teacher/performance">
+            <BarChart3 aria-hidden="true" />
+            <span>Performance</span>
+          </NavLink>
           <NavLink to="/teacher/profile">
             <UserRound aria-hidden="true" />
             <span>Profile</span>
@@ -85,7 +89,7 @@ export function TeacherShell() {
         <Outlet />
       </main>
 
-      <nav className="bottom-nav" style={{ gridTemplateColumns: "repeat(4, 1fr)" }} aria-label="Teacher mobile navigation">
+      <nav className="bottom-nav" style={{ gridTemplateColumns: "repeat(5, 1fr)" }} aria-label="Teacher mobile navigation">
         <NavLink to="/teacher/dashboard">
           <LayoutDashboard aria-hidden="true" />
           <span>Dashboard</span>
@@ -93,6 +97,10 @@ export function TeacherShell() {
         <NavLink to="/teacher/classrooms">
           <GraduationCap aria-hidden="true" />
           <span>Classrooms</span>
+        </NavLink>
+        <NavLink to="/teacher/performance">
+          <BarChart3 aria-hidden="true" />
+          <span>Stats</span>
         </NavLink>
         <NavLink to="/teacher/profile">
           <UserRound aria-hidden="true" />

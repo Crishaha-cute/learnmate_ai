@@ -10,7 +10,6 @@ import {
   FileUp,
   FolderPlus,
   GraduationCap,
-  Plus,
   RefreshCw,
   UserPlus,
   Users,
@@ -180,7 +179,7 @@ export function TeacherDashboardPage() {
         <div className="section-heading">
           <h2>Quick Actions</h2>
         </div>
-        <div className="quick-grid">
+        <div className="quick-grid" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
           <Link to="/teacher/classrooms?create=1">
             <span><FolderPlus aria-hidden="true" /></span>
             Create Classroom
@@ -188,10 +187,6 @@ export function TeacherDashboardPage() {
           <Link to="/teacher/materials?upload=1">
             <span><FileUp aria-hidden="true" /></span>
             Upload Material
-          </Link>
-          <Link to="/teacher/assignments?create=1">
-            <span><Plus aria-hidden="true" /></span>
-            Create Assignment
           </Link>
           <Link to="/teacher/students">
             <span><Users aria-hidden="true" /></span>
@@ -261,7 +256,7 @@ export function TeacherDashboardPage() {
           <section className="study-result mt-0" aria-label="Upcoming Deadlines">
             <div className="section-heading">
               <h2>Upcoming Deadlines</h2>
-              <Link to="/teacher/assignments">All Assignments</Link>
+              <Link to="/teacher/classrooms">Classrooms</Link>
             </div>
 
             {loading ? (

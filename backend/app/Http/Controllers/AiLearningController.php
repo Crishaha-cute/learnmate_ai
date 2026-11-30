@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClassroomEnrollment;
+use App\Models\ClassroomMaterial;
 use App\Models\GeneratedQuiz;
 use App\Models\StudyMaterial;
 use App\Services\Gemini;
@@ -24,9 +26,31 @@ class AiLearningController extends Controller
         return $material;
     }
 
-    private function context(StudyMaterial $material): string
+    private function context(StudyMaterial|ClassroomMaterial $material): string
     {
-        return json_encode(['title' => $material->title, 'document' => mb_substr($material->content, 0, config('ai.context_characters'))], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $text = $material instanceof ClassroomMaterial ? $material->extracted_text : $material->content;
+        return json_encode(['title' => $material->title, 'document' => mb_substr($text, 0, config('ai.context_characters'))], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
+    private function classroomMaterial(Request $request, int $id): ClassroomMaterial
+    {
+        $material = ClassroomMaterial::with('classroom')->findOrFail($id);
+        $classroom = $material->classroom;
+        if (! $classroom || $classroom->archived_at !== null) {
+            abort(403, 'Forbidden.');
+        }
+        $enrolled = ClassroomEnrollment::query()
+            ->where('classroom_id', $classroom->id)
+            ->where('student_id', $request->user()->id)
+            ->where('status', 'active')
+            ->exists();
+        if (! $enrolled && $classroom->teacher_id !== $request->user()->id) {
+            abort(403, 'Forbidden.');
+        }
+        if (! trim($material->extracted_text ?? '')) {
+            throw ValidationException::withMessages(['classroom_material_id' => 'This classroom material has no extracted text available for quiz generation.']);
+        }
+        return $material;
     }
 
     private function studentContext(Request $request): string
@@ -81,12 +105,16 @@ class AiLearningController extends Controller
     public function quiz(Request $request, Gemini $ai, LearningActivityRecorder $recorder)
     {
         $data = $request->validate([
-            'material_id' => ['required', 'integer'], 'difficulty' => ['required', Rule::in(['easy', 'medium', 'hard'])],
+            'material_id' => ['required_without:classroom_material_id', 'integer'],
+            'classroom_material_id' => ['required_without:material_id', 'integer'],
+            'difficulty' => ['required', Rule::in(['easy', 'medium', 'hard'])],
             'formats' => ['required', 'array', 'min:1', 'max:4'], 'formats.*' => ['required', 'distinct', Rule::in(['multiple_choice', 'true_false', 'identification', 'enumeration'])],
             'count' => ['required', 'integer', 'between:1,30'], 'user_id' => ['missing'],
         ]);
         if ($data['count'] < count($data['formats'])) throw ValidationException::withMessages(['count' => 'Use at least one question per selected type.']);
-        $material = $this->material($request, $data['material_id']);
+        $material = isset($data['classroom_material_id'])
+            ? $this->classroomMaterial($request, (int) $data['classroom_material_id'])
+            : $this->material($request, (int) $data['material_id']);
         $questionSchema = ['type' => 'object', 'properties' => [
             'type' => ['type' => 'string', 'enum' => $data['formats']], 'prompt' => ['type' => 'string'],
             'options' => ['type' => 'array', 'maxItems' => 4, 'items' => ['type' => 'string', 'maxLength' => 180]],
@@ -109,7 +137,15 @@ class AiLearningController extends Controller
         }
         if (! $valid) throw ValidationException::withMessages(['ai' => 'AI returned an invalid quiz. Nothing was saved; please retry.']);
         return DB::transaction(function () use ($request, $material, $data, $result, $recorder) {
-            $quiz = $request->user()->generatedQuizzes()->create(['study_material_id' => $material->id, 'title' => mb_substr($material->title, 0, 200), 'difficulty' => $data['difficulty'], 'formats' => $data['formats'], 'questions' => $result['questions']]);
+            $quiz = $request->user()->generatedQuizzes()->create([
+                'study_material_id' => $material instanceof StudyMaterial ? $material->id : null,
+                'classroom_material_id' => $material instanceof ClassroomMaterial ? $material->id : null,
+                'classroom_id' => $material instanceof ClassroomMaterial ? $material->classroom_id : null,
+                'title' => mb_substr($material->title, 0, 200),
+                'difficulty' => $data['difficulty'],
+                'formats' => $data['formats'],
+                'questions' => $result['questions'],
+            ]);
             $session = $request->user()->learningSessions()->create(['activity_type' => 'generated_quiz', 'source_type' => 'generated_quiz', 'source_id' => $quiz->id, 'activity_date' => $recorder->date($request->user()), 'title' => $quiz->title, 'started_at' => now(), 'progress' => ['answers' => [], 'position' => 0]]);
             return response()->json(['data' => ['quiz_id' => $quiz->id, 'session_id' => $session->id]], 201);
         });

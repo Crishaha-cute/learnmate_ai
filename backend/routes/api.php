@@ -10,12 +10,15 @@ use App\Http\Controllers\FlashcardController;
 use App\Http\Controllers\LearningCompletionController;
 use App\Http\Controllers\LearningContinuationController;
 use App\Http\Controllers\PetController;
+use App\Http\Controllers\StudentAssignedQuizController;
 use App\Http\Controllers\StudentClassroomController;
 use App\Http\Controllers\StudyMaterialController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\TeacherClassroomController;
 use App\Http\Controllers\TeacherDashboardController;
+use App\Http\Controllers\TeacherPerformanceController;
 use App\Http\Controllers\TeacherProfileController;
+use App\Http\Controllers\TeacherQuizController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -85,6 +88,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/classrooms/{id}/students', [TeacherClassroomController::class, 'students'])->whereNumber('id');
         Route::delete('/classrooms/{id}/students/{studentId}', [TeacherClassroomController::class, 'removeStudent'])->whereNumber(['id', 'studentId']);
         Route::post('/classrooms/{id}/materials', [ClassroomMaterialController::class, 'store'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::get('/performance/overview', [TeacherPerformanceController::class, 'overview']);
+        Route::get('/classrooms/{id}/performance', [TeacherPerformanceController::class, 'classroom'])->whereNumber('id');
+        Route::get('/materials/{id}/performance', [TeacherPerformanceController::class, 'material'])->whereNumber('id');
+        Route::get('/students/{id}/performance', [TeacherPerformanceController::class, 'student'])->whereNumber('id');
+        Route::post('/quizzes/generate', [TeacherQuizController::class, 'generate'])->middleware('throttle:10,1');
+        Route::get('/quizzes', [TeacherQuizController::class, 'index']);
+        Route::post('/quizzes', [TeacherQuizController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('/quizzes/{id}', [TeacherQuizController::class, 'show'])->whereNumber('id');
+        Route::put('/quizzes/{id}', [TeacherQuizController::class, 'update'])->whereNumber('id');
+        Route::post('/quizzes/{id}/publish', [TeacherQuizController::class, 'publish'])->whereNumber('id');
+        Route::post('/quizzes/{id}/close', [TeacherQuizController::class, 'close'])->whereNumber('id');
+        Route::delete('/quizzes/{id}', [TeacherQuizController::class, 'destroy'])->whereNumber('id');
     });
     Route::get('/classrooms/{id}/materials', [ClassroomMaterialController::class, 'index'])->whereNumber('id');
     Route::get('/materials/{id}', [ClassroomMaterialController::class, 'show'])->whereNumber('id');
@@ -96,6 +111,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:student')->prefix('student')->group(function () {
         Route::get('/classrooms', [StudentClassroomController::class, 'index']);
         Route::post('/classrooms/join', [StudentClassroomController::class, 'join'])->middleware('throttle:20,1');
+        Route::get('/assigned-quizzes', [StudentAssignedQuizController::class, 'index']);
+        Route::get('/assigned-quizzes/sessions/{sessionId}', [StudentAssignedQuizController::class, 'session']);
+        Route::get('/assigned-quizzes/{id}', [StudentAssignedQuizController::class, 'show'])->whereNumber('id');
+        Route::post('/assigned-quizzes/{id}/start', [StudentAssignedQuizController::class, 'start'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/assigned-quizzes/{id}/submit', [StudentAssignedQuizController::class, 'submit'])->whereNumber('id')->middleware('throttle:30,1');
     });
     Route::get('/user', fn (Request $request) => response()->json([
         'id' => $request->user()->id,

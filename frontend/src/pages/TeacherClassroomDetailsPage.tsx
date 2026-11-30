@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ClassroomMaterialsSection } from "../components/ClassroomMaterialsSection";
+import { ClassroomQuizzesSection } from "../components/ClassroomQuizzesSection";
+import { TeacherPerformanceView } from "../components/TeacherPerformanceView";
 import { Modal } from "../components/Modal";
 import { ApiError } from "../services/api";
 import {
@@ -42,7 +44,14 @@ export function TeacherClassroomDetailsPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const classroomId = Number(id);
-  const activeTab = params.get("tab") === "materials" ? "materials" : "overview";
+  const activeTab =
+    params.get("tab") === "materials"
+      ? "materials"
+      : params.get("tab") === "quizzes"
+      ? "quizzes"
+      : params.get("tab") === "performance"
+      ? "performance"
+      : "overview";
 
   const [detail, setDetail] = useState<ClassroomDetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -301,10 +310,38 @@ export function TeacherClassroomDetailsPage() {
         >
           Learning Materials
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "quizzes"}
+          className={activeTab === "quizzes" ? "active" : ""}
+          onClick={() => {
+            params.set("tab", "quizzes");
+            setParams(params, { replace: true });
+          }}
+        >
+          Quizzes & Assignments
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "performance"}
+          className={activeTab === "performance" ? "active" : ""}
+          onClick={() => {
+            params.set("tab", "performance");
+            setParams(params, { replace: true });
+          }}
+        >
+          Student Performance
+        </button>
       </div>
 
       {activeTab === "materials" ? (
         <ClassroomMaterialsSection classroomId={classroom.id} canManage />
+      ) : activeTab === "quizzes" ? (
+        <ClassroomQuizzesSection classroomId={classroom.id} />
+      ) : activeTab === "performance" ? (
+        <TeacherPerformanceView fixedClassroomId={classroom.id} />
       ) : (
         <>
 
@@ -443,9 +480,18 @@ export function TeacherClassroomDetailsPage() {
           <div className="section-heading">
             <h2 className="flex items-center gap-2">
               <ClipboardList className="w-5 h-5 text-violet-600" aria-hidden="true" />
-              <span>Assignments ({assignments.length})</span>
+              <span>Assignments & Quizzes ({assignments.length})</span>
             </h2>
-            <Link to="/teacher/assignments">Manage</Link>
+            <button
+              type="button"
+              className="text-violet-700 font-semibold text-xs bg-transparent border-0 p-0 cursor-pointer"
+              onClick={() => {
+                params.set("tab", "quizzes");
+                setParams(params, { replace: true });
+              }}
+            >
+              Open Quizzes Tab
+            </button>
           </div>
           {assignments.length > 0 ? (
             <ul className="activity-list">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, GraduationCap, Plus } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { ClassroomMaterialsSection } from "../components/ClassroomMaterialsSection";
+import { AssignedQuizzesSection } from "../components/AssignedQuizzesSection";
 import { ApiError, request } from "../services/api";
 
 interface StudentClassroom {
@@ -86,6 +87,7 @@ export function StudentClassroomsPage() {
           </div>
         </div>
         <ClassroomMaterialsSection classroomId={classroomId} />
+        <AssignedQuizzesSection classroomId={classroomId} />
       </div>
     );
   }

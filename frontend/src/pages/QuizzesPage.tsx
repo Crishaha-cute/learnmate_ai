@@ -12,6 +12,7 @@ import type { QuizDifficulty, QuizFormat } from "../types/quizSetup";
 import "../styles/quizzes.css";
 import { generateQuiz, aiError } from "../services/ai";
 import { QuizHistory } from "../components/QuizHistory";
+import { AssignedQuizzesSection } from "../components/AssignedQuizzesSection";
 import { Toast } from "../components/Toast";
 
 const formatIcons = { enumeration: ListOrdered, true_false: CheckCheck, identification: Type, multiple_choice: CheckCheck };
@@ -140,5 +141,6 @@ export function QuizzesPage() {
         </form>}
       </div>
     </Modal>}
+    <AssignedQuizzesSection />
   </div>;
 }
