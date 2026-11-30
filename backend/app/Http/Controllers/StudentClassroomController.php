@@ -10,6 +10,7 @@ use App\Models\LearningSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -292,6 +293,112 @@ class StudentClassroomController extends Controller
 
         return response()->json([
             'classmates' => $classmates->values(),
+        ]);
+    }
+
+    public function leaderboard(Request $request, int $id): JsonResponse
+    {
+        [$classroom] = $this->findEnrolledClassroom($request, $id);
+        $currentStudentId = $request->user()->id;
+
+        $enrollments = ClassroomEnrollment::query()
+            ->where('classroom_id', $classroom->id)
+            ->where('status', 'active')
+            ->with('student:id,name')
+            ->orderBy('enrolled_at')
+            ->get();
+
+        $studentIds = $enrollments->pluck('student_id')->filter()->values();
+
+        $assignmentIds = Assignment::query()
+            ->where('classroom_id', $classroom->id)
+            ->whereNotNull('generated_quiz_id')
+            ->whereNotNull('published_at')
+            ->whereIn('status', ['active', 'closed'])
+            ->pluck('id');
+
+        $attempts = ($studentIds->isEmpty() || $assignmentIds->isEmpty())
+            ? collect()
+            : LearningSession::query()
+                ->where('activity_type', 'generated_quiz')
+                ->whereIn('user_id', $studentIds)
+                ->whereIn('assignment_id', $assignmentIds)
+                ->whereNotNull('completed_at')
+                ->get(['id', 'user_id', 'assignment_id', 'source_id', 'result', 'completed_at']);
+
+        $rows = $enrollments->map(function (ClassroomEnrollment $enrollment) use ($attempts, $currentStudentId) {
+            $studentId = $enrollment->student_id;
+            $stAttempts = $attempts->where('user_id', $studentId);
+
+            $bestPerQuiz = $stAttempts
+                ->filter(fn (LearningSession $s) => is_array($s->result))
+                ->groupBy(fn (LearningSession $s) => (string) ($s->assignment_id ?? $s->source_id))
+                ->map(fn (Collection $group) => $group->sortByDesc(fn (LearningSession $s) => (int) ($s->result['score'] ?? 0))->first())
+                ->filter();
+
+            $completedCount = $bestPerQuiz->count();
+
+            $scores = $bestPerQuiz->map(function (LearningSession $session) {
+                $total = (int) ($session->result['total'] ?? 0);
+                if ($total <= 0) {
+                    return null;
+                }
+                $score = (int) ($session->result['score'] ?? 0);
+
+                return round(($score / $total) * 100, 1);
+            })->filter(fn ($v) => $v !== null);
+
+            $correct = 0;
+            $incorrect = 0;
+            foreach ($bestPerQuiz as $attempt) {
+                foreach ($attempt->result['questions'] ?? [] as $rq) {
+                    $answerText = trim((string) ($rq['answer'] ?? ''));
+                    if ($answerText === '') {
+                        continue;
+                    }
+                    if (! empty($rq['correct'])) {
+                        $correct++;
+                    } else {
+                        $incorrect++;
+                    }
+                }
+            }
+            $answered = $correct + $incorrect;
+            $accuracyRate = $answered > 0 ? round(($correct / $answered) * 100, 1) : null;
+
+            return [
+                'id' => $studentId,
+                'name' => $enrollment->student?->name ?? 'Student',
+                'is_self' => $studentId === $currentStudentId,
+                'completed_count' => $completedCount,
+                'total_correct_answers' => $correct,
+                'total_answered_questions' => $answered,
+                'accuracy_rate' => $accuracyRate,
+                'average_score' => $scores->isNotEmpty() ? round($scores->avg(), 1) : null,
+            ];
+        });
+
+        $rank = 1;
+        $leaderboard = $rows
+            ->sort(function (array $a, array $b) {
+                $aHas = $a['completed_count'] > 0 ? 1 : 0;
+                $bHas = $b['completed_count'] > 0 ? 1 : 0;
+                if ($aHas !== $bHas) {
+                    return $bHas <=> $aHas;
+                }
+
+                return [$b['total_correct_answers'], $b['accuracy_rate'] ?? -1, $b['completed_count']]
+                    <=> [$a['total_correct_answers'], $a['accuracy_rate'] ?? -1, $a['completed_count']];
+            })
+            ->map(function (array $row) use (&$rank) {
+                $row['rank'] = $row['completed_count'] > 0 ? $rank++ : null;
+
+                return $row;
+            })
+            ->values();
+
+        return response()->json([
+            'leaderboard' => $leaderboard,
         ]);
     }
 

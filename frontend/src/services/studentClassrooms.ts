@@ -2,6 +2,7 @@ import { request } from "./api";
 import type {
   StudentClassmate,
   StudentClassroomDetailPayload,
+  StudentClassroomLeaderboardEntry,
   StudentClassroomSummary,
 } from "../types/studentClassroom";
 
@@ -26,6 +27,11 @@ export const getStudentClassroomDetail = (id: number) =>
 
 export const getStudentClassmates = (id: number) =>
   request<{ classmates: StudentClassmate[] }>(`/api/student/classrooms/${id}/classmates`);
+
+export const getStudentClassroomLeaderboard = (id: number) =>
+  request<{ leaderboard: StudentClassroomLeaderboardEntry[] }>(
+    `/api/student/classrooms/${id}/leaderboard`
+  );
 
 export const leaveStudentClassroom = (id: number) =>
   request<{ message: string }>(`/api/student/classrooms/${id}/leave`, {

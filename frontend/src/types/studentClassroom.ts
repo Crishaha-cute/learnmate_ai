@@ -36,3 +36,15 @@ export interface StudentClassmate {
   name: string;
   is_self: boolean;
 }
+
+export interface StudentClassroomLeaderboardEntry {
+  id: number;
+  name: string;
+  is_self: boolean;
+  rank: number | null;
+  completed_count: number;
+  total_correct_answers: number;
+  total_answered_questions: number;
+  accuracy_rate: number | null;
+  average_score: number | null;
+}

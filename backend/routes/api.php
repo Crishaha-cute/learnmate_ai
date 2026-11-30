@@ -115,6 +115,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/classrooms/{id}/materials', [StudentClassroomController::class, 'materials'])->whereNumber('id');
         Route::get('/classrooms/{id}/quizzes', [StudentClassroomController::class, 'quizzes'])->whereNumber('id');
         Route::get('/classrooms/{id}/classmates', [StudentClassroomController::class, 'classmates'])->whereNumber('id');
+        Route::get('/classrooms/{id}/leaderboard', [StudentClassroomController::class, 'leaderboard'])->whereNumber('id');
         Route::delete('/classrooms/{id}/leave', [StudentClassroomController::class, 'leave'])->whereNumber('id');
         Route::get('/assigned-quizzes', [StudentAssignedQuizController::class, 'index']);
         Route::get('/assigned-quizzes/sessions/{sessionId}', [StudentAssignedQuizController::class, 'session']);

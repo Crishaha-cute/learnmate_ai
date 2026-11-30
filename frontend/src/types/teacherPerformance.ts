@@ -38,6 +38,7 @@ export interface StudentPerformanceRow {
   id: number;
   name: string;
   email: string;
+  rank?: number | null;
   attempts_count: number;
   completed_count: number;
   average_score: number | null;

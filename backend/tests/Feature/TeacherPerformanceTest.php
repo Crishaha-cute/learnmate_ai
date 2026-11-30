@@ -169,4 +169,140 @@ class TeacherPerformanceTest extends TestCase
             ->assertJsonCount(2, 'history')
             ->assertJsonCount(2, 'topics_to_improve');
     }
+
+    public function test_question_type_filter_and_classroom_leaderboard_ranking_rules(): void
+    {
+        $teacher = $this->makeUser(User::ROLE_TEACHER);
+        $studentHighCorrect = $this->makeUser(User::ROLE_STUDENT);
+        $studentHighAccuracy = $this->makeUser(User::ROLE_STUDENT);
+        $studentNoAttempts = $this->makeUser(User::ROLE_STUDENT);
+
+        $classroom = Classroom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'Physics 101',
+            'subject' => 'Physics',
+            'join_code' => Classroom::generateUniqueJoinCode(),
+        ]);
+
+        ClassroomEnrollment::create(['classroom_id' => $classroom->id, 'student_id' => $studentHighCorrect->id, 'status' => 'active']);
+        ClassroomEnrollment::create(['classroom_id' => $classroom->id, 'student_id' => $studentHighAccuracy->id, 'status' => 'active']);
+        ClassroomEnrollment::create(['classroom_id' => $classroom->id, 'student_id' => $studentNoAttempts->id, 'status' => 'active']);
+
+        $material = ClassroomMaterial::create([
+            'classroom_id' => $classroom->id,
+            'uploaded_by' => $teacher->id,
+            'title' => 'Forces',
+            'file_path' => 'classroom-materials/1/forces.txt',
+            'original_filename' => 'forces.txt',
+            'file_type' => 'txt',
+            'mime_type' => 'text/plain',
+            'file_size' => 100,
+            'extracted_text' => 'F = ma',
+            'extraction_status' => 'complete',
+        ]);
+
+        $quiz = $teacher->generatedQuizzes()->create([
+            'classroom_id' => $classroom->id,
+            'classroom_material_id' => $material->id,
+            'title' => 'Forces Quiz',
+            'difficulty' => 'medium',
+            'formats' => ['multiple_choice', 'true_false'],
+            'questions' => [
+                ['type' => 'multiple_choice', 'prompt' => 'Q1', 'options' => ['A', 'B', 'C', 'D'], 'answers' => ['A'], 'explanation' => 'E1'],
+                ['type' => 'multiple_choice', 'prompt' => 'Q2', 'options' => ['A', 'B', 'C', 'D'], 'answers' => ['B'], 'explanation' => 'E2'],
+                ['type' => 'multiple_choice', 'prompt' => 'Q3', 'options' => ['A', 'B', 'C', 'D'], 'answers' => ['C'], 'explanation' => 'E3'],
+                ['type' => 'true_false', 'prompt' => 'Q4', 'options' => ['True', 'False'], 'answers' => ['True'], 'explanation' => 'E4'],
+                ['type' => 'true_false', 'prompt' => 'Q5', 'options' => ['True', 'False'], 'answers' => ['False'], 'explanation' => 'E5'],
+            ],
+        ]);
+
+        // Student 1: 4 correct out of 5 (80% accuracy) + duplicate attempt with 2 correct (must not inflate!)
+        $studentHighCorrect->learningSessions()->create([
+            'activity_type' => 'generated_quiz',
+            'source_type' => 'assigned_quiz_1',
+            'source_id' => $quiz->id,
+            'activity_date' => now()->toDateString(),
+            'title' => 'Forces Quiz',
+            'started_at' => now()->subMinutes(10),
+            'completed_at' => now(),
+            'progress' => ['answers' => []],
+            'result' => [
+                'score' => 4,
+                'total' => 5,
+                'questions' => [
+                    ['correct' => true, 'answer' => 'A', 'expected' => ['A'], 'explanation' => ''],
+                    ['correct' => true, 'answer' => 'B', 'expected' => ['B'], 'explanation' => ''],
+                    ['correct' => true, 'answer' => 'C', 'expected' => ['C'], 'explanation' => ''],
+                    ['correct' => true, 'answer' => 'True', 'expected' => ['True'], 'explanation' => ''],
+                    ['correct' => false, 'answer' => 'True', 'expected' => ['False'], 'explanation' => ''],
+                ],
+            ],
+        ]);
+        $studentHighCorrect->learningSessions()->create([
+            'activity_type' => 'generated_quiz',
+            'source_type' => 'assigned_quiz_2',
+            'source_id' => $quiz->id,
+            'activity_date' => now()->toDateString(),
+            'title' => 'Forces Quiz',
+            'started_at' => now()->subMinutes(20),
+            'completed_at' => now()->subMinutes(15),
+            'progress' => ['answers' => []],
+            'result' => [
+                'score' => 2,
+                'total' => 5,
+                'questions' => [
+                    ['correct' => true, 'answer' => 'A', 'expected' => ['A'], 'explanation' => ''],
+                    ['correct' => true, 'answer' => 'B', 'expected' => ['B'], 'explanation' => ''],
+                    ['correct' => false, 'answer' => 'A', 'expected' => ['C'], 'explanation' => ''],
+                    ['correct' => false, 'answer' => 'False', 'expected' => ['True'], 'explanation' => ''],
+                    ['correct' => false, 'answer' => 'True', 'expected' => ['False'], 'explanation' => ''],
+                ],
+            ],
+        ]);
+
+        // Student 2: 2 correct out of 2 answered (100% accuracy, 3 unanswered) -> lower total correct than Student 1!
+        $studentHighAccuracy->learningSessions()->create([
+            'activity_type' => 'generated_quiz',
+            'source_type' => 'assigned_quiz_1',
+            'source_id' => $quiz->id,
+            'activity_date' => now()->toDateString(),
+            'title' => 'Forces Quiz',
+            'started_at' => now()->subMinutes(10),
+            'completed_at' => now(),
+            'progress' => ['answers' => []],
+            'result' => [
+                'score' => 2,
+                'total' => 5,
+                'questions' => [
+                    ['correct' => true, 'answer' => 'A', 'expected' => ['A'], 'explanation' => ''],
+                    ['correct' => true, 'answer' => 'B', 'expected' => ['B'], 'explanation' => ''],
+                    ['correct' => false, 'answer' => '', 'expected' => ['C'], 'explanation' => ''],
+                    ['correct' => false, 'answer' => '', 'expected' => ['True'], 'explanation' => ''],
+                    ['correct' => false, 'answer' => '', 'expected' => ['False'], 'explanation' => ''],
+                ],
+            ],
+        ]);
+
+        // Verify leaderboard ranks Student 1 (#1, 4 correct) above Student 2 (#2, 2 correct), and Student 3 has rank null
+        $this->actingAs($teacher)
+            ->getJson("/api/teacher/classrooms/{$classroom->id}/performance")
+            ->assertOk()
+            ->assertJsonCount(3, 'leaderboard')
+            ->assertJsonPath('leaderboard.0.id', $studentHighCorrect->id)
+            ->assertJsonPath('leaderboard.0.rank', 1)
+            ->assertJsonPath('leaderboard.0.total_correct_answers', 4)
+            ->assertJsonPath('leaderboard.1.id', $studentHighAccuracy->id)
+            ->assertJsonPath('leaderboard.1.rank', 2)
+            ->assertJsonPath('leaderboard.1.total_correct_answers', 2)
+            ->assertJsonPath('leaderboard.1.accuracy_rate', 100)
+            ->assertJsonPath('leaderboard.2.id', $studentNoAttempts->id)
+            ->assertJsonPath('leaderboard.2.rank', null);
+
+        // Verify combined student_id + material_id + question_type=true_false filter
+        $this->actingAs($teacher)
+            ->getJson("/api/teacher/classrooms/{$classroom->id}/performance?student_id={$studentHighCorrect->id}&material_id={$material->id}&question_type=true_false")
+            ->assertOk()
+            ->assertJsonPath('answer_breakdown.correct', 1)
+            ->assertJsonPath('answer_breakdown.incorrect', 3);
+    }
 }

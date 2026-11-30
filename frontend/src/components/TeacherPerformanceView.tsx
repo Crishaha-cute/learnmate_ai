@@ -26,10 +26,18 @@ function formatDateTime(iso: string | null): string {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "S";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?: number }) {
   const [classroomId, setClassroomId] = useState<number | "">(fixedClassroomId ?? "");
   const [materialId, setMaterialId] = useState<number | "">("");
   const [studentId, setStudentId] = useState<number | "">("");
+  const [questionType, setQuestionType] = useState<"" | "multiple_choice" | "multiple_answer" | "true_false">("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
@@ -44,6 +52,7 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
       const filters = {
         material_id: materialId ? Number(materialId) : undefined,
         student_id: studentId ? Number(studentId) : undefined,
+        question_type: questionType || undefined,
         date_from: dateFrom || undefined,
         date_to: dateTo || undefined,
       };
@@ -59,7 +68,7 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
     } finally {
       setLoading(false);
     }
-  }, [fixedClassroomId, classroomId, materialId, studentId, dateFrom, dateTo]);
+  }, [fixedClassroomId, classroomId, materialId, studentId, questionType, dateFrom, dateTo]);
 
   useEffect(() => {
     void load();
@@ -69,13 +78,14 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
     if (!fixedClassroomId) setClassroomId("");
     setMaterialId("");
     setStudentId("");
+    setQuestionType("");
     setDateFrom("");
     setDateTo("");
   };
 
   const summary = data?.summary;
   const hasActiveFilters = Boolean(
-    (!fixedClassroomId && classroomId) || materialId || studentId || dateFrom || dateTo
+    (!fixedClassroomId && classroomId) || materialId || studentId || questionType || dateFrom || dateTo
   );
 
   return (
@@ -140,6 +150,20 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
               {data?.filters.students.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
+            </select>
+          </label>
+
+          <label className="min-w-0 text-xs font-semibold text-slate-600 grid gap-1.5">
+            Question Type
+            <select
+              value={questionType}
+              onChange={(e) => setQuestionType(e.target.value as typeof questionType)}
+              className="w-full min-w-0 min-h-[42px] px-3 rounded-xl border border-violet-200 bg-white text-sm text-slate-800"
+            >
+              <option value="">All Question Types</option>
+              <option value="multiple_choice">Multiple Choice</option>
+              <option value="multiple_answer">Multiple Answer</option>
+              <option value="true_false">True or False</option>
             </select>
           </label>
 
@@ -339,6 +363,84 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
           </section>
         )}
       </div>
+
+      {/* Classroom Quiz Leaderboard */}
+      {(fixedClassroomId || classroomId) && (
+        <section className="study-result mt-0" aria-label="Classroom quiz leaderboard">
+          <div className="section-heading">
+            <h2 className="flex items-center gap-2 m-0">
+              <Award className="w-5 h-5 text-amber-500" aria-hidden="true" />
+              <span>Classroom Quiz Leaderboard</span>
+            </h2>
+            <span className="text-xs text-slate-500">Ranked by Total Correct Answers</span>
+          </div>
+
+          {loading ? (
+            <div className="h-32 rounded-xl bg-violet-50 animate-pulse" />
+          ) : data?.leaderboard && data.leaderboard.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
+                    <th className="py-2.5 pr-3 font-semibold">Rank</th>
+                    <th className="py-2.5 pr-4 font-semibold">Student</th>
+                    <th className="py-2.5 pr-4 font-semibold">Quizzes</th>
+                    <th className="py-2.5 pr-4 font-semibold">Correct</th>
+                    <th className="py-2.5 pr-4 font-semibold">Answered</th>
+                    <th className="py-2.5 pr-4 font-semibold">Accuracy</th>
+                    <th className="py-2.5 font-semibold">Avg Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.leaderboard.map((st) => (
+                    <tr key={st.id} className="border-b border-slate-100 last:border-0">
+                      <td className="py-3 pr-3 font-bold">
+                        {st.rank ? (
+                          <span
+                            className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
+                              st.rank === 1
+                                ? "bg-amber-100 text-amber-800"
+                                : st.rank === 2
+                                ? "bg-slate-200 text-slate-800"
+                                : st.rank === 3
+                                ? "bg-orange-100 text-orange-800"
+                                : "bg-violet-50 text-violet-700"
+                            }`}
+                          >
+                            #{st.rank}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-full bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0">
+                            {getInitials(st.name)}
+                          </span>
+                          <Link
+                            to={`/teacher/performance/students/${st.id}`}
+                            className="font-semibold text-slate-900 hover:text-violet-700 hover:underline"
+                          >
+                            {st.name}
+                          </Link>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-4 text-slate-700">{st.completed_count}</td>
+                      <td className="py-3 pr-4 font-bold text-violet-700">{st.total_correct_answers ?? 0}</td>
+                      <td className="py-3 pr-4 text-slate-600">{st.total_answered_questions ?? 0}</td>
+                      <td className="py-3 pr-4 font-semibold text-emerald-700">{formatPct(st.accuracy_rate ?? null)}</td>
+                      <td className="py-3 font-semibold text-slate-800">{formatPct(st.average_score)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="storage-note mb-0">No students enrolled in this classroom yet.</p>
+          )}
+        </section>
+      )}
 
       {/* Performance by Material */}
       <section className="study-result mt-0" aria-label="Performance by material">

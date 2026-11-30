@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ClipboardList,
   LogOut,
+  Trophy,
   Users,
 } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -14,15 +15,17 @@ import { Modal } from "../components/Modal";
 import {
   getStudentClassmates,
   getStudentClassroomDetail,
+  getStudentClassroomLeaderboard,
   leaveStudentClassroom,
   notifyClassroomsUpdated,
 } from "../services/studentClassrooms";
 import type {
   StudentClassmate,
   StudentClassroomDetailPayload,
+  StudentClassroomLeaderboardEntry,
 } from "../types/studentClassroom";
 
-type Tab = "overview" | "materials" | "quizzes" | "classmates";
+type Tab = "overview" | "materials" | "quizzes" | "classmates" | "leaderboard";
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
@@ -47,13 +50,20 @@ export function StudentClassroomDetailsPage() {
 
   const tabParam = params.get("tab");
   const activeTab: Tab =
-    tabParam === "materials" || tabParam === "quizzes" || tabParam === "classmates"
+    tabParam === "materials" ||
+    tabParam === "quizzes" ||
+    tabParam === "classmates" ||
+    tabParam === "leaderboard"
       ? tabParam
       : "overview";
 
   const [detail, setDetail] = useState<StudentClassroomDetailPayload | null>(null);
   const [classmates, setClassmates] = useState<StudentClassmate[]>([]);
   const [classmatesLoaded, setClassmatesLoaded] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<StudentClassroomLeaderboardEntry[]>([]);
+  const [leaderboardLoaded, setLeaderboardLoaded] = useState(false);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [leaderboardError, setLeaderboardError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -79,6 +89,8 @@ export function StudentClassroomDetailsPage() {
 
   useEffect(() => {
     setClassmatesLoaded(false);
+    setLeaderboardLoaded(false);
+    setLeaderboardError("");
     void loadDetail();
   }, [loadDetail]);
 
@@ -91,6 +103,23 @@ export function StudentClassroomDetailsPage() {
       })
       .catch(() => {});
   }, [activeTab, classmatesLoaded, classroomId, detail]);
+
+  useEffect(() => {
+    if (activeTab !== "leaderboard" || leaderboardLoaded || !detail) return;
+    setLeaderboardLoading(true);
+    setLeaderboardError("");
+    void getStudentClassroomLeaderboard(classroomId)
+      .then((res) => {
+        setLeaderboard(res.leaderboard);
+        setLeaderboardLoaded(true);
+      })
+      .catch((err) => {
+        setLeaderboardError(err instanceof Error ? err.message : "Could not load leaderboard.");
+      })
+      .finally(() => {
+        setLeaderboardLoading(false);
+      });
+  }, [activeTab, leaderboardLoaded, classroomId, detail]);
 
   const setTab = (next: Tab) => {
     if (next === "overview") params.delete("tab");
@@ -174,6 +203,7 @@ export function StudentClassroomDetailsPage() {
           { id: "materials", label: "Materials", fullLabel: "Learning Materials", count: classroom.materials_count },
           { id: "quizzes", label: "Quizzes", fullLabel: "Assigned Quizzes", count: classroom.quizzes_count },
           { id: "classmates", label: "Classmates", count: classroom.classmates_count },
+          { id: "leaderboard", label: "Leaderboard", count: null },
         ] as { id: Tab; label: string; fullLabel?: string; count: number | null }[]).map((t) => {
           const isActive = activeTab === t.id;
           return (
@@ -306,6 +336,110 @@ export function StudentClassroomDetailsPage() {
             </div>
           ) : (
             <p className="storage-note mb-0">Loading classmates…</p>
+          )}
+        </section>
+      )}
+
+      {activeTab === "leaderboard" && (
+        <section className="study-result mt-0" aria-label="Classroom Leaderboard">
+          <div className="section-heading">
+            <h2 className="flex items-center gap-2 m-0">
+              <Trophy className="w-5 h-5 text-amber-500" aria-hidden="true" />
+              <span>Classroom Leaderboard</span>
+            </h2>
+            <span className="text-xs text-slate-500">
+              Ranked by correct answers, accuracy, then completed quizzes
+            </span>
+          </div>
+
+          {leaderboardLoading ? (
+            <div className="space-y-2 mt-3">
+              <div className="h-10 rounded-lg bg-violet-50 animate-pulse" />
+              <div className="h-10 rounded-lg bg-violet-50 animate-pulse" />
+              <div className="h-10 rounded-lg bg-violet-50 animate-pulse" />
+            </div>
+          ) : leaderboardError ? (
+            <p className="form-error mt-3 mb-0" role="alert">
+              {leaderboardError}
+            </p>
+          ) : leaderboard.length > 0 ? (
+            <div className="overflow-x-auto mt-3">
+              <table className="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-violet-100 text-xs uppercase text-slate-500">
+                    <th className="py-2 pr-3 font-semibold">Rank</th>
+                    <th className="py-2 pr-3 font-semibold">Student</th>
+                    <th className="py-2 pr-3 font-semibold text-right">Quizzes</th>
+                    <th className="py-2 pr-3 font-semibold text-right">Correct</th>
+                    <th className="py-2 pr-3 font-semibold text-right">Answered</th>
+                    <th className="py-2 pr-3 font-semibold text-right">Accuracy</th>
+                    <th className="py-2 font-semibold text-right">Avg Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leaderboard.map((entry) => (
+                    <tr
+                      key={entry.id}
+                      className={`border-b border-slate-100 last:border-0 ${
+                        entry.is_self ? "bg-violet-50/70" : ""
+                      }`}
+                    >
+                      <td className="py-2.5 pr-3 font-bold text-slate-700 whitespace-nowrap">
+                        {entry.rank !== null ? (
+                          <span
+                            className={`inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-full text-xs ${
+                              entry.rank === 1
+                                ? "bg-amber-100 text-amber-800"
+                                : entry.rank === 2
+                                ? "bg-slate-200 text-slate-800"
+                                : entry.rank === 3
+                                ? "bg-orange-100 text-orange-800"
+                                : "bg-violet-50 text-violet-700"
+                            }`}
+                          >
+                            #{entry.rank}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-full bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0">
+                            {getInitials(entry.name)}
+                          </div>
+                          <span className="font-medium text-slate-900 truncate">
+                            {entry.name}{" "}
+                            {entry.is_self && (
+                              <span className="text-xs font-semibold text-violet-700">(You)</span>
+                            )}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-2.5 pr-3 text-right text-slate-700">
+                        {entry.completed_count}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right font-semibold text-emerald-700">
+                        {entry.total_correct_answers}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right text-slate-600">
+                        {entry.total_answered_questions}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right text-slate-700">
+                        {entry.accuracy_rate !== null ? `${entry.accuracy_rate}%` : "—"}
+                      </td>
+                      <td className="py-2.5 text-right font-semibold text-slate-900">
+                        {entry.average_score !== null ? `${entry.average_score}%` : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="storage-note mt-3 mb-0">
+              No students or completed quizzes in this classroom yet.
+            </p>
           )}
         </section>
       )}

@@ -9,6 +9,7 @@ export interface PerformanceFilterParams {
   classroom_id?: number;
   material_id?: number;
   student_id?: number;
+  question_type?: "multiple_choice" | "multiple_answer" | "true_false";
   date_from?: string;
   date_to?: string;
 }
@@ -18,6 +19,7 @@ function buildQuery(params: PerformanceFilterParams): string {
   if (params.classroom_id) query.set("classroom_id", String(params.classroom_id));
   if (params.material_id) query.set("material_id", String(params.material_id));
   if (params.student_id) query.set("student_id", String(params.student_id));
+  if (params.question_type) query.set("question_type", params.question_type);
   if (params.date_from) query.set("date_from", params.date_from);
   if (params.date_to) query.set("date_to", params.date_to);
   const qs = query.toString();

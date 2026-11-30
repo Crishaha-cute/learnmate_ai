@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 
 class TeacherPerformanceController extends Controller
 {
@@ -218,6 +219,7 @@ class TeacherPerformanceController extends Controller
             'classroom_id' => ['nullable', 'integer'],
             'material_id' => ['nullable', 'integer'],
             'student_id' => ['nullable', 'integer'],
+            'question_type' => ['nullable', Rule::in(['multiple_choice', 'multiple_answer', 'true_false'])],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date'],
         ]);
@@ -289,15 +291,31 @@ class TeacherPerformanceController extends Controller
         if ($selectedMaterialId !== null) {
             $quizQuery->where('classroom_material_id', $selectedMaterialId);
         }
-        if ($selectedStudentId !== null) {
-            $quizQuery->where('user_id', $selectedStudentId);
-        }
 
-        $quizzes = $quizQuery->get(['id', 'user_id', 'classroom_id', 'classroom_material_id', 'title', 'difficulty', 'questions', 'created_at'])->keyBy('id');
+        $selectedQuestionType = $data['question_type'] ?? null;
+
+        $quizzes = $quizQuery->get(['id', 'user_id', 'classroom_id', 'classroom_material_id', 'title', 'difficulty', 'formats', 'questions', 'created_at'])->keyBy('id');
+
+        if ($selectedQuestionType !== null) {
+            $quizzes = $quizzes->filter(function (GeneratedQuiz $q) use ($selectedQuestionType) {
+                $questions = $q->questions ?? [];
+                foreach ($questions as $question) {
+                    if (($question['type'] ?? '') === $selectedQuestionType) {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
+        }
 
         $attemptsQuery = LearningSession::query()
             ->where('activity_type', 'generated_quiz')
             ->whereIn('source_id', $quizzes->isEmpty() ? ['__none__'] : $quizzes->keys());
+
+        if ($selectedStudentId !== null) {
+            $attemptsQuery->where('user_id', $selectedStudentId);
+        }
 
         if (! empty($data['date_from'])) {
             $from = Carbon::parse($data['date_from'])->startOfDay();
@@ -309,6 +327,34 @@ class TeacherPerformanceController extends Controller
         }
 
         $attempts = $quizzes->isEmpty() ? collect() : $attemptsQuery->latest('created_at')->get();
+
+        if ($selectedQuestionType !== null) {
+            $attempts = $attempts->map(function (LearningSession $session) use ($quizzes, $selectedQuestionType) {
+                if ($session->completed_at === null || ! is_array($session->result)) {
+                    return $session;
+                }
+                $quiz = $quizzes->get($session->source_id);
+                $questions = $quiz?->questions ?? [];
+                $resultQuestions = $session->result['questions'] ?? [];
+                $filteredQuestions = [];
+                $score = 0;
+                $total = 0;
+                foreach ($resultQuestions as $idx => $rq) {
+                    if (($questions[$idx]['type'] ?? '') !== $selectedQuestionType) {
+                        continue;
+                    }
+                    $total++;
+                    if (! empty($rq['correct'])) {
+                        $score++;
+                    }
+                    $filteredQuestions[$idx] = $rq;
+                }
+                $cloned = clone $session;
+                $cloned->result = ['score' => $score, 'total' => $total, 'questions' => $filteredQuestions];
+
+                return $cloned;
+            });
+        }
 
         $summary = $this->summarizeAttempts($attempts);
         $enrolledIds = $uniqueStudents->pluck('id')->all();
@@ -393,6 +439,10 @@ class TeacherPerformanceController extends Controller
                 ->map(fn (Collection $group) => $group->sortByDesc(fn (LearningSession $s) => (int) ($s->result['score'] ?? 0))->first())
                 ->filter();
 
+            $bestScores = $bestPerQuiz
+                ->map(fn (LearningSession $s) => $this->scorePercent($s))
+                ->filter(fn ($v) => $v !== null);
+
             $breakdown = $this->buildAnswerBreakdown($bestPerQuiz);
 
             return [
@@ -400,8 +450,8 @@ class TeacherPerformanceController extends Controller
                 'name' => $student->name,
                 'email' => $student->email,
                 'attempts_count' => $stSummary['total_attempts'],
-                'completed_count' => $stSummary['completed_attempts'],
-                'average_score' => $stSummary['average_score'],
+                'completed_count' => $bestPerQuiz->count(),
+                'average_score' => $bestScores->isNotEmpty() ? round($bestScores->avg(), 1) : null,
                 'highest_score' => $stSummary['highest_score'],
                 'total_correct_answers' => $breakdown['correct'],
                 'total_answered_questions' => $breakdown['answered'],
@@ -427,13 +477,23 @@ class TeacherPerformanceController extends Controller
             ];
         })->values();
 
+        $rank = 1;
         $leaderboard = $studentsBreakdown
-            ->filter(fn (array $s) => $s['completed_count'] > 0)
             ->sort(function (array $a, array $b) {
-                return [$b['total_correct_answers'], $b['accuracy_rate'] ?? -1, $b['average_score'] ?? -1]
-                    <=> [$a['total_correct_answers'], $a['accuracy_rate'] ?? -1, $a['average_score'] ?? -1];
+                $aHas = $a['completed_count'] > 0 ? 1 : 0;
+                $bHas = $b['completed_count'] > 0 ? 1 : 0;
+                if ($aHas !== $bHas) {
+                    return $bHas <=> $aHas;
+                }
+
+                return [$b['total_correct_answers'], $b['accuracy_rate'] ?? -1, $b['completed_count']]
+                    <=> [$a['total_correct_answers'], $a['accuracy_rate'] ?? -1, $a['completed_count']];
             })
-            ->take(5)
+            ->map(function (array $row) use (&$rank) {
+                $row['rank'] = $row['completed_count'] > 0 ? $rank++ : null;
+
+                return $row;
+            })
             ->values();
 
         return [
