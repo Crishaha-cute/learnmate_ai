@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/backend/:path*",
-      "destination": "https://learnmate-ai-fo15.onrender.com/:path*"
+      "destination": "https://learnmate-66iz.onrender.com/:path*"
     },
     {
       "source": "/(.*)",
