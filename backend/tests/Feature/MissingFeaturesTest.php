@@ -95,27 +95,31 @@ class MissingFeaturesTest extends TestCase
         $user = $this->login();
         $material = $this->material($user);
 
-        $this->fakeAi(['answer' => 'Chatbot answer']);
+        $wrap = fn (array $value) => ['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode($value)]]]]]];
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push($wrap(['answer' => 'Chatbot answer']))
+            ->push($wrap(['answer' => 'Explain answer']))
+            ->push($wrap(['cards' => [['front' => 'HTTP?', 'back' => 'Requests and responses']]]))
+            ->push($wrap(['questions' => $this->questions()]))
+            ->push($wrap(['answer' => 'Still works'])),
+        ]);
+
         $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP', 'material_id' => $material->id])->assertOk();
-        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-chatbot-key'));
-
-        $this->fakeAi(['answer' => 'Explain answer']);
         $this->postJson('/api/ai/explain', ['question' => 'Explain HTTP', 'material_id' => $material->id])->assertOk();
-        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-only-key'));
-
-        $this->fakeAi(['cards' => [['front' => 'HTTP?', 'back' => 'Requests and responses']]]);
         $this->postJson('/api/ai/flashcards', ['material_id' => $material->id, 'count' => 1])->assertCreated();
-        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-only-key'));
-
-        $this->fakeAi(['questions' => $this->questions()]);
         $this->postJson('/api/ai/quizzes', ['material_id' => $material->id, 'formats' => ['multiple_choice', 'true_false', 'identification', 'enumeration'], 'difficulty' => 'medium', 'count' => 4])->assertCreated();
-        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-only-key'));
+
+        $recorded = Http::recorded();
+        $this->assertCount(4, $recorded);
+        $this->assertTrue($recorded[0][0]->hasHeader('x-goog-api-key', 'test-chatbot-key'));
+        $this->assertTrue($recorded[1][0]->hasHeader('x-goog-api-key', 'test-only-key'));
+        $this->assertTrue($recorded[2][0]->hasHeader('x-goog-api-key', 'test-only-key'));
+        $this->assertTrue($recorded[3][0]->hasHeader('x-goog-api-key', 'test-only-key'));
 
         config(['ai.gemini_chatbot_key' => 'your_gemini_chatbot_api_key_here']);
         $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP', 'material_id' => $material->id])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('ai');
-        $this->fakeAi(['answer' => 'Still works']);
         $this->postJson('/api/ai/explain', ['question' => 'Explain HTTP', 'material_id' => $material->id])->assertOk();
     }
 

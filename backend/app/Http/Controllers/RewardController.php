@@ -23,7 +23,7 @@ class RewardController extends Controller
             $count = match ($id) {
                 'review-cards' => $events->where('activity_type', 'flashcard_review')->count(),
                 'complete-quiz' => $events->where('activity_type', 'quiz')->count(),
-                default => (int) ($events->contains(fn ($event) => $event->activity_type === 'daily_task' && str_starts_with($event->source_id, $id.':')) || ($id === 'create-card' ? $user->flashcards() : $user->studyMaterials()->whereIn('type', ['pdf', 'txt']))->where('created_at', '>=', $start->utc())->where('created_at', '<', $start->addDay()->utc())->exists()),
+                default => (int) ($events->contains(fn ($event) => $event->activity_type === 'daily_task' && str_starts_with($event->source_id, $id.':')) || ($id === 'create-card' ? $user->flashcards() : $user->studyMaterials()->whereIn('type', ['pdf', 'txt', 'pptx', 'docx']))->where('created_at', '>=', $start->utc())->where('created_at', '<', $start->addDay()->utc())->exists()),
             };
             $tasks[] = ['id' => $id, ...$definition, 'progress' => min($count, $definition['target']), 'completed' => $count >= $definition['target'], 'claimed' => in_array($id, $claims, true)];
         }

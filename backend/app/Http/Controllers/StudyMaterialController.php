@@ -37,7 +37,7 @@ class StudyMaterialController extends Controller
     {
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:200'], 'text' => ['nullable', 'string', 'max:200'],
-            'subject_id' => $this->subjectRule($request), 'type' => ['nullable', Rule::in(['pdf', 'txt', 'note'])],
+            'subject_id' => $this->subjectRule($request), 'type' => ['nullable', Rule::in(['pdf', 'txt', 'pptx', 'docx', 'note'])],
             'sort' => ['nullable', Rule::in(['newest', 'oldest', 'title', 'title_desc'])],
             'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'between:1,100'],
         ]);
@@ -80,7 +80,7 @@ class StudyMaterialController extends Controller
     {
         $data = $request->validate([
             ...$this->protectedRules(), 'title' => ['required', 'string', 'max:200'],
-            'type' => ['required', Rule::in(['pdf', 'txt', 'note'])], 'subject_id' => $this->subjectRule($request),
+            'type' => ['required', Rule::in(['pdf', 'txt', 'pptx', 'docx', 'note'])], 'subject_id' => $this->subjectRule($request),
             'content' => $request->input('type') === 'note' ? ['required', 'string', 'max:100000'] : ['missing'],
             'file' => $request->input('type') === 'note' ? ['missing'] : ['required', 'file', 'min:0.001', 'max:10240'],
         ]);
@@ -88,13 +88,13 @@ class StudyMaterialController extends Controller
         $file = $request->file('file');
         if ($file) {
             $extension = strtolower($file->getClientOriginalExtension());
-            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath());
-            if ($extension !== $data['type'] || ($data['type'] === 'pdf' ? $mime !== 'application/pdf' : ! in_array($mime, ['text/plain', 'application/x-empty'], true))) {
-                throw ValidationException::withMessages(['file' => 'The document contents must match a PDF or plain UTF-8 TXT file.']);
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath()) ?: 'application/octet-stream';
+            if ($extension !== $data['type'] || ! $extractor->isValidMimeForExtension($data['type'], $mime)) {
+                throw ValidationException::withMessages(['file' => 'The document contents must match a PDF, PPTX, DOCX, or plain UTF-8 TXT file.']);
             }
             $attributes += $extractor->extract($file, $data['type']);
             $filename = mb_scrub(preg_replace('/[\x00-\x1F\x7F\\\\\/]/', '_', $file->getClientOriginalName()), 'UTF-8');
-            $attributes += ['original_filename' => mb_substr($filename, 0, 200), 'mime_type' => $data['type'] === 'pdf' ? 'application/pdf' : 'text/plain', 'file_size' => $file->getSize()];
+            $attributes += ['original_filename' => mb_substr($filename, 0, 200), 'mime_type' => $extractor->canonicalMimeForExtension($data['type']), 'file_size' => $file->getSize()];
         } else {
             $attributes += ['content' => $data['content'], 'extraction_status' => 'complete'];
         }
@@ -111,7 +111,7 @@ class StudyMaterialController extends Controller
                 $this->lockSubject($request, $attributes['subject_id']);
 
                 $material = $request->user()->studyMaterials()->create($attributes);
-                if (in_array($material->type, ['pdf', 'txt'], true)) {
+                if (in_array($material->type, ['pdf', 'txt', 'pptx', 'docx'], true)) {
                     app(LearningActivityRecorder::class)->dailyTask($request->user(), 'add-material');
                 }
 
@@ -170,15 +170,19 @@ class StudyMaterialController extends Controller
         return response()->json(['data' => $record->load('subject')->apiData(true)]);
     }
 
-    public function file(Request $request, string $material)
+    public function file(Request $request, string $material, MaterialTextExtractor $extractor)
     {
         $record = $request->user()->studyMaterials()->findOrFail($material);
         abort_unless($record->file_path, 404);
         $disk = Storage::disk('materials');
         abort_unless($disk->exists($record->file_path), 404, 'This file is unavailable.');
 
+        $contentType = $record->type === 'txt'
+            ? 'text/plain; charset=UTF-8'
+            : ($record->mime_type ?: $extractor->canonicalMimeForExtension($record->type));
+
         return $disk->download($record->file_path, $record->original_filename, [
-            'Content-Type' => $record->type === 'pdf' ? 'application/pdf' : 'text/plain; charset=UTF-8',
+            'Content-Type' => $contentType,
             'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
             'Content-Security-Policy' => "sandbox; default-src 'none'",
         ]);

@@ -1,4 +1,4 @@
-export type MaterialType = "pdf" | "txt" | "note";
+export type MaterialType = "pdf" | "txt" | "pptx" | "docx" | "note";
 export interface Subject { id: number; name: string; }
 export interface StudyMaterial {
   id: number;

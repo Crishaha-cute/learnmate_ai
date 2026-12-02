@@ -22,7 +22,7 @@ import {
 } from "../services/classroomMaterials";
 import type { ClassroomMaterial, ClassroomMaterialFileType } from "../types/classroomMaterial";
 
-const ALLOWED_EXTENSIONS = ["pdf", "pptx", "txt"];
+const ALLOWED_EXTENSIONS = ["pdf", "pptx", "docx", "txt"];
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 function formatFileSize(bytes: number): string {
@@ -44,6 +44,8 @@ function fileBadge(type: ClassroomMaterialFileType) {
       return { label: "PDF", className: "bg-rose-100 text-rose-700", Icon: FileText };
     case "pptx":
       return { label: "PPTX", className: "bg-amber-100 text-amber-800", Icon: FileSpreadsheet };
+    case "docx":
+      return { label: "DOCX", className: "bg-indigo-100 text-indigo-700", Icon: FileText };
     default:
       return { label: "TXT", className: "bg-blue-100 text-blue-700", Icon: FileText };
   }
@@ -124,7 +126,7 @@ export function ClassroomMaterialsSection({
     }
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      setUploadError("Unsupported file format. Please upload a PDF, PPTX, or TXT file.");
+      setUploadError("Unsupported file format. Please upload a PDF, PPTX, DOCX, or TXT file.");
       event.target.value = "";
       setSelectedFile(null);
       return;
@@ -150,7 +152,7 @@ export function ClassroomMaterialsSection({
       return;
     }
     if (!selectedFile) {
-      setUploadError("Please select a PDF, PPTX, or TXT file.");
+      setUploadError("Please select a PDF, PPTX, DOCX, or TXT file.");
       return;
     }
 
@@ -294,11 +296,11 @@ export function ClassroomMaterialsSection({
           {uploadError && <p className="form-error m-0" role="alert">{uploadError}</p>}
 
           <label>
-            File (PDF, PPTX, or TXT · Max 20 MB) *
+            File (PDF, PPTX, DOCX, or TXT · Max 20 MB) *
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.pptx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"
+              accept=".pdf,.pptx,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
               onChange={handleFileChange}
               disabled={uploading}
             />
@@ -372,6 +374,7 @@ export function ClassroomMaterialsSection({
             { value: "", label: "All" },
             { value: "pdf", label: "PDF" },
             { value: "pptx", label: "PPTX" },
+            { value: "docx", label: "DOCX" },
             { value: "txt", label: "TXT" },
           ] as { value: ClassroomMaterialFileType | ""; label: string }[]).map((item) => (
             <button

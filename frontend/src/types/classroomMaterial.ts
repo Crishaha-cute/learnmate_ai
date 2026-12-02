@@ -1,4 +1,4 @@
-export type ClassroomMaterialFileType = "pdf" | "pptx" | "txt";
+export type ClassroomMaterialFileType = "pdf" | "pptx" | "docx" | "txt";
 
 export interface ClassroomMaterial {
   id: number;

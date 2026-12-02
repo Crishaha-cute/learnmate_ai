@@ -67,7 +67,7 @@ export function QuizzesPage() {
     if (uploadLock.current || restoring) return;
     const type = file.name.split(".").pop()?.toLowerCase();
     setError(""); setStatus("");
-    if ((type !== "pdf" && type !== "txt") || !file.size || file.size > 10 * 1024 * 1024) { setError("Choose a non-empty PDF or TXT document up to 10 MB."); return; }
+    if ((type !== "pdf" && type !== "txt" && type !== "pptx" && type !== "docx") || !file.size || file.size > 10 * 1024 * 1024) { setError("Choose a non-empty PDF, TXT, PPTX, or DOCX document up to 10 MB."); return; }
     uploadLock.current = true; setUploading(true);
     try {
       const body = new FormData(); body.set("title", file.name.replace(/\.[^.]+$/, "").trim().slice(0, 200) || "Untitled document"); body.set("type", type); body.set("file", file);
@@ -99,7 +99,7 @@ export function QuizzesPage() {
           <div className={`quiz-dropzone${dragging ? " is-dragging" : ""}${uploading ? " is-uploading" : ""}`} onDragOver={event => { event.preventDefault(); if (!uploading && !restoring) setDragging(true); }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }} onDrop={drop} aria-busy={uploading}>
             <span className="quiz-upload-icon"><FileUp aria-hidden="true" /></span>
             <h3>{uploading ? "Uploading…" : "Drop a file"}</h3>
-            <input ref={inputRef} id="quiz-document-upload" className="sr-only" tabIndex={-1} aria-label="Upload a quiz document" type="file" accept=".pdf,.txt,application/pdf,text/plain" disabled={uploading || restoring} onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
+            <input ref={inputRef} id="quiz-document-upload" className="sr-only" tabIndex={-1} aria-label="Upload a quiz document" type="file" accept=".pdf,.txt,.pptx,.docx,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={uploading || restoring} onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
             <button className="quiz-upload-button" disabled={uploading || restoring} onClick={() => inputRef.current?.click()}><FileUp aria-hidden="true" />{uploading ? "Uploading…" : "Upload"}</button>
           </div>
           <Link className="quiz-saved-source" to="/documents?for=quiz">{source ? "Change document" : "Choose document"}</Link>

@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ClassroomMaterialController extends Controller
 {
-    private const ALLOWED_TYPES = ['pdf', 'pptx', 'txt'];
+    private const ALLOWED_TYPES = ['pdf', 'pptx', 'docx', 'txt'];
 
     public function index(Request $request, int $id): JsonResponse
     {
@@ -84,12 +84,12 @@ class ClassroomMaterialController extends Controller
         $extension = strtolower($file->getClientOriginalExtension());
         if (! in_array($extension, self::ALLOWED_TYPES, true)) {
             throw ValidationException::withMessages([
-                'file' => ['Only PDF, PPTX, and TXT files are supported.'],
+                'file' => ['Only PDF, PPTX, DOCX, and TXT files are supported.'],
             ]);
         }
 
         $detectedMime = (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath()) ?: 'application/octet-stream';
-        if (! $this->isValidMimeForExtension($extension, $detectedMime)) {
+        if (! $extractor->isValidMimeForExtension($extension, $detectedMime)) {
             throw ValidationException::withMessages([
                 'file' => ['The uploaded file content does not match the selected file format.'],
             ]);
@@ -118,11 +118,7 @@ class ClassroomMaterialController extends Controller
 
         $safeFilename = mb_scrub(preg_replace('/[\x00-\x1F\x7F\\\\\/]/', '_', $file->getClientOriginalName()), 'UTF-8');
         $safeFilename = mb_substr($safeFilename !== '' ? $safeFilename : "material.{$extension}", 0, 200);
-        $canonicalMime = match ($extension) {
-            'pdf' => 'application/pdf',
-            'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            default => 'text/plain',
-        };
+        $canonicalMime = $extractor->canonicalMimeForExtension($extension);
 
         $storagePath = Storage::disk('local')->putFileAs(
             "classroom-materials/{$classroom->id}",
@@ -265,21 +261,6 @@ class ClassroomMaterialController extends Controller
         if (! $enrolled) {
             abort(403, 'Forbidden.');
         }
-    }
-
-    private function isValidMimeForExtension(string $extension, string $mime): bool
-    {
-        return match ($extension) {
-            'pdf' => $mime === 'application/pdf',
-            'txt' => in_array($mime, ['text/plain', 'application/x-empty'], true),
-            'pptx' => in_array($mime, [
-                'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-                'application/zip',
-                'application/x-zip-compressed',
-                'application/octet-stream',
-            ], true),
-            default => false,
-        };
     }
 
     private function serializeMaterial(ClassroomMaterial $material, bool $withPreview = false): array

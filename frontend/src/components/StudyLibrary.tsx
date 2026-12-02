@@ -18,20 +18,40 @@ function errorText(error: unknown): string {
 }
 
 export function MaterialEditor({ initialType = "note", material, subjects, onClose, onSaved }: { initialType?: MaterialType; material?: StudyMaterial; subjects: Subject[]; onClose: () => void; onSaved: (material: StudyMaterial) => void }) {
-  const [type] = useState<MaterialType>(material?.type ?? initialType);
+  const [type, setType] = useState<MaterialType>(material?.type ?? initialType);
   const [title, setTitle] = useState(material?.title ?? "");
   const [content, setContent] = useState(material?.content ?? "");
   const [subject, setSubject] = useState(material?.subject_id ? String(material.subject_id) : "");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const handleFileChange = (selected: File | null) => {
+    setError("");
+    if (!selected) { setFile(null); return; }
+    const ext = selected.name.split(".").pop()?.toLowerCase();
+    if (ext !== "pdf" && ext !== "txt" && ext !== "pptx" && ext !== "docx") {
+      setFile(null);
+      setError("Choose a PDF, TXT, PPTX, or DOCX file up to 10 MB.");
+      return;
+    }
+    if (!selected.size || selected.size > 10 * 1024 * 1024) {
+      setFile(null);
+      setError("Choose a non-empty PDF, TXT, PPTX, or DOCX file up to 10 MB.");
+      return;
+    }
+    setType(ext);
+    setFile(selected);
+    if (!title.trim()) {
+      setTitle(selected.name.replace(/\.[^.]+$/, "").trim().slice(0, 200));
+    }
+  };
   const save = async (event: FormEvent) => {
     event.preventDefault(); if (busy) return;
     setError("");
     if (!title.trim()) { setError("Enter a title."); return; }
     if (!material && !subject) { setError("Choose a subject."); return; }
     if (type === "note" && !content.trim()) { setError("Write some notes first."); return; }
-    if (!material && type !== "note" && (!file || !file.size || file.size > 10 * 1024 * 1024)) { setError("Choose a non-empty PDF or TXT file up to 10 MB."); return; }
+    if (!material && type !== "note" && (!file || !file.size || file.size > 10 * 1024 * 1024)) { setError("Choose a non-empty PDF, TXT, PPTX, or DOCX file up to 10 MB."); return; }
     setBusy(true);
     try {
       const subjectId = subject ? Number(subject) : null;
@@ -50,7 +70,7 @@ export function MaterialEditor({ initialType = "note", material, subjects, onClo
     <fieldset className="library-fields" disabled={busy}>
       <label>Title<input required maxLength={200} value={title} onChange={event => setTitle(event.target.value)} /></label>
       <label>Subject<select required={!material} value={subject} onChange={event => setSubject(event.target.value)}><option value="" disabled={Boolean(!material)}>{material ? "No subject" : "Choose a subject"}</option>{subjects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      {type === "note" ? <label>Notes<textarea required maxLength={100000} rows={7} value={content} onChange={event => setContent(event.target.value)} /></label> : !material && <label>Document (maximum 10 MB)<input key={type} required type="file" accept={type === "pdf" ? ".pdf,application/pdf" : ".txt,text/plain"} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>}
+      {type === "note" ? <label>Notes<textarea required maxLength={100000} rows={7} value={content} onChange={event => setContent(event.target.value)} /></label> : !material && <label>Document (PDF, TXT, PPTX, or DOCX · max 10 MB)<input required type="file" accept=".pdf,.txt,.pptx,.docx,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={event => handleFileChange(event.target.files?.[0] ?? null)} /></label>}
     </fieldset>
     {error && <p className="form-error" role="alert">{error}</p>}
     {busy && <p role="status">{file ? "Uploading..." : "Saving…"}</p>}
