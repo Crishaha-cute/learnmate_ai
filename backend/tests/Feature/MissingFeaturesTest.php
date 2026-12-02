@@ -23,7 +23,7 @@ class MissingFeaturesTest extends TestCase
         parent::setUp();
         if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:') throw new \LogicException('Feature tests require isolated SQLite.');
         $this->artisan('migrate', ['--no-interaction' => true])->assertExitCode(0);
-        config(['ai.gemini_key' => 'test-only-key', 'ai.gemini_model' => 'gemini-3.8-flash']);
+        config(['ai.gemini_key' => 'test-only-key', 'ai.gemini_chatbot_key' => 'test-chatbot-key', 'ai.gemini_model' => 'gemini-3.8-flash']);
         Http::preventStrayRequests();
         Notification::fake();
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-11-07 04:00:00', 'UTC'));
@@ -86,7 +86,36 @@ class MissingFeaturesTest extends TestCase
     {
         $user = $this->login(); $material = $this->material($user); $this->fakeAi(['answer' => 'HTTP transfers requests and responses.']);
         $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP', 'material_id' => $material->id])->assertOk()->assertJsonPath('data.sources.0.id', $material->id);
-        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-only-key') && isset($request['generationConfig']['responseJsonSchema']) && str_contains($request['contents'][0]['parts'][0]['text'], 'HTTP exchanges'));
+        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-chatbot-key') && isset($request['generationConfig']['responseJsonSchema']) && str_contains($request['contents'][0]['parts'][0]['text'], 'HTTP exchanges'));
+    }
+
+    public function test_chatbot_uses_separate_gemini_api_key_from_learning_endpoints(): void
+    {
+        $user = $this->login();
+        $material = $this->material($user);
+
+        $this->fakeAi(['answer' => 'Chatbot answer']);
+        $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP', 'material_id' => $material->id])->assertOk();
+        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-chatbot-key'));
+
+        $this->fakeAi(['answer' => 'Explain answer']);
+        $this->postJson('/api/ai/explain', ['question' => 'Explain HTTP', 'material_id' => $material->id])->assertOk();
+        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-only-key'));
+
+        $this->fakeAi(['cards' => [['front' => 'HTTP?', 'back' => 'Requests and responses']]]);
+        $this->postJson('/api/ai/flashcards', ['material_id' => $material->id, 'count' => 1])->assertCreated();
+        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-only-key'));
+
+        $this->fakeAi(['questions' => $this->questions()]);
+        $this->postJson('/api/ai/quizzes', ['material_id' => $material->id, 'formats' => ['multiple_choice', 'true_false', 'identification', 'enumeration'], 'difficulty' => 'medium', 'count' => 4])->assertCreated();
+        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-only-key'));
+
+        config(['ai.gemini_chatbot_key' => 'your_gemini_chatbot_api_key_here']);
+        $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP', 'material_id' => $material->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('ai');
+        $this->fakeAi(['answer' => 'Still works']);
+        $this->postJson('/api/ai/explain', ['question' => 'Explain HTTP', 'material_id' => $material->id])->assertOk();
     }
 
     public function test_gemini_retries_a_transient_provider_failure(): void

@@ -9,9 +9,9 @@ use Illuminate\Validation\ValidationException;
 
 class Gemini
 {
-    public function generate(string $prompt, array $schema, array $attachments = [], int $maxOutputTokens = 4096): array
+    public function generate(string $prompt, array $schema, array $attachments = [], int $maxOutputTokens = 4096, ?string $apiKey = null): array
     {
-        $key = trim((string) config('ai.gemini_key'));
+        $key = trim((string) ($apiKey ?? config('ai.gemini_key')));
         if ($key === '' || str_contains(strtolower($key), 'your_') || str_contains(strtolower($key), 'replace')) {
             throw ValidationException::withMessages(['ai' => 'AI is not configured yet. Add a Gemini API key on the server.']);
         }
