@@ -23,7 +23,7 @@ export function TrendLineChart({
   xKey = "date",
   emptyText = "No completed quiz data yet.",
 }: {
-  data: Record<string, unknown>[];
+  data: object[];
   dataKey?: string;
   name?: string;
   xKey?: string;
@@ -67,7 +67,7 @@ export function SimpleBarChart({
   domain,
   emptyText = "No data available yet.",
 }: {
-  data: Record<string, unknown>[];
+  data: object[];
   xKey: string;
   bars: { key: string; name: string; color?: string }[];
   unit?: string;

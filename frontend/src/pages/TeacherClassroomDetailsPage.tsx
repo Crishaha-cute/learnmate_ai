@@ -572,7 +572,9 @@ export function TeacherClassroomDetailsPage() {
               ? "Generating a new join code will invalidate the previous code and re-enable joining."
               : confirm.type === "disable"
               ? "Disabling the join code prevents new students from joining until you regenerate a code."
-              : `Remove ${confirm.student.name} (${confirm.student.email}) from "${classroom.name}"?`}
+              : confirm.type === "remove-student"
+              ? `Remove ${confirm.student.name} (${confirm.student.email}) from "${classroom.name}"?`
+              : null}
           </p>
           <div className="dialog-actions">
             <button type="button" className="primary-button" disabled={busy} onClick={() => void runConfirm()}>

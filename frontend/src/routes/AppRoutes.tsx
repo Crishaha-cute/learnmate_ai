@@ -1,4 +1,4 @@
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../layouts/AppShell";
 import { AuthPage } from "../pages/AuthPage";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -56,15 +56,6 @@ function TeacherProtectedShell() {
  return <TeacherShell />;
 }
 
-function TeacherModuleStub({ title, description }: { title: string; description: string }) {
- return <div className="page feature-page">
-  <div className="page-heading"><div><p>Teacher Portal</p><h1>{title}</h1></div></div>
-  <section className="study-result">
-   <p className="storage-note">{description}</p>
-   <Link to="/teacher/dashboard" className="secondary-button">Back to Dashboard</Link>
-  </section>
- </div>;
-}
 export function AppRoutes() {
  return <Routes>
   <Route path="/" element={<SplashPage />} /><Route path="/welcome" element={<LandingPage />} /><Route path="/onboarding" element={<OnboardingPage />} />
