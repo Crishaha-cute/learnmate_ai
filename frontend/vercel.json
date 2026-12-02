@@ -3,6 +3,10 @@
     {
       "source": "/backend/:path*",
       "destination": "https://learnmate-ai-fo15.onrender.com/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
