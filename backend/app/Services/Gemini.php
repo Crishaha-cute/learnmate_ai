@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class Gemini
@@ -37,7 +38,16 @@ class Gemini
                     'generationConfig' => ['temperature' => 0.2, 'maxOutputTokens' => $maxOutputTokens, 'responseMimeType' => 'application/json', 'responseJsonSchema' => $schema],
                 ]);
             if (! $response->successful()) {
-                if ($response->status() === 429) {
+                $status = $response->status();
+                $errorCode = $response->json('error.code');
+                $errorStatus = $response->json('error.status');
+                Log::warning('Gemini API returned an error response.', [
+                    'model' => $model,
+                    'http_status' => $status,
+                    'error_code' => is_int($errorCode) || is_string($errorCode) ? $errorCode : null,
+                    'error_status' => is_string($errorStatus) ? $errorStatus : null,
+                ]);
+                if ($status === 429) {
                     throw ValidationException::withMessages(['ai' => 'AI is busy right now. Please wait a minute and retry.']);
                 }
                 if ($response->serverError()) {
@@ -47,6 +57,11 @@ class Gemini
             }
             $candidate = $response->json('candidates.0');
             if (($candidate['finishReason'] ?? '') !== 'STOP') {
+                $finishReason = $candidate['finishReason'] ?? null;
+                Log::warning('Gemini API returned an incomplete candidate.', [
+                    'model' => $model,
+                    'finish_reason' => is_string($finishReason) ? $finishReason : 'missing',
+                ]);
                 throw new \RuntimeException('Incomplete response');
             }
             $text = implode('', array_column($candidate['content']['parts'] ?? [], 'text'));
@@ -58,9 +73,29 @@ class Gemini
             return $result;
         } catch (ValidationException $exception) {
             throw $exception;
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
+            Log::warning('Gemini request could not be completed.', [
+                'model' => $model,
+                'exception_class' => $exception::class,
+                'message' => $this->safeExceptionMessage($exception),
+            ]);
             // Never return provider bodies, request text, headers, or keys to the browser/log.
             throw ValidationException::withMessages(['ai' => 'AI could not complete this request. Check the server key, model access, or quota and retry.']);
         }
+    }
+
+    private function safeExceptionMessage(\Throwable $exception): string
+    {
+        if ($exception instanceof \RuntimeException) {
+            return $exception->getMessage();
+        }
+        if ($exception instanceof ConnectionException) {
+            return 'Connection error communicating with Gemini API.';
+        }
+        if ($exception instanceof \JsonException) {
+            return 'Failed to decode Gemini JSON response.';
+        }
+
+        return 'Unexpected exception during Gemini API request.';
     }
 }

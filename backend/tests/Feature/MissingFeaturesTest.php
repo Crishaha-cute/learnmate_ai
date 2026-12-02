@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -156,6 +157,34 @@ class MissingFeaturesTest extends TestCase
         $this->fakeAi(['cards' => [['front' => '', 'back' => 'invalid']]]);
         $this->postJson('/api/ai/flashcards', ['material_id' => $material->id, 'count' => 1])->assertUnprocessable();
         $this->assertDatabaseCount('flashcards', 0);
+    }
+
+    public function test_gemini_logs_safe_diagnostics_without_sensitive_data(): void
+    {
+        $user = $this->login();
+        $material = $this->material($user);
+        Log::spy();
+
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'error' => ['code' => 403, 'status' => 'PERMISSION_DENIED', 'message' => 'Sensitive raw provider message'],
+        ], 403)]);
+
+        $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP secret question', 'material_id' => $material->id])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.ai.0', 'AI could not complete this request. Check the server key, model access, or quota and retry.');
+
+        Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context): bool {
+            $encoded = json_encode($context);
+            if ($encoded === false || str_contains($encoded, 'test-chatbot-key') || str_contains($encoded, 'Explain HTTP secret question') || str_contains($encoded, 'HTTP exchanges') || str_contains($encoded, 'Sensitive raw provider message')) {
+                return false;
+            }
+
+            return ($message === 'Gemini API returned an error response.'
+                && ($context['http_status'] ?? null) === 403
+                && ($context['error_status'] ?? null) === 'PERMISSION_DENIED')
+                || ($message === 'Gemini request could not be completed.'
+                && ($context['exception_class'] ?? null) === \RuntimeException::class);
+        })->twice();
     }
 
     public function test_flashcard_generation_persists_valid_cards_without_awarding_review_xp(): void
