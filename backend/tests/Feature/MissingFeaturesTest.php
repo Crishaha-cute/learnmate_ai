@@ -165,9 +165,10 @@ class MissingFeaturesTest extends TestCase
         $material = $this->material($user);
         Log::spy();
 
+        $longProviderMessage = "User location is not supported for key test-chatbot-key.\n".str_repeat('x', 300);
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
-            'error' => ['code' => 403, 'status' => 'PERMISSION_DENIED', 'message' => 'Sensitive raw provider message'],
-        ], 403)]);
+            'error' => ['code' => 400, 'status' => 'FAILED_PRECONDITION', 'message' => $longProviderMessage],
+        ], 400)]);
 
         $this->postJson('/api/ai/assistant', ['question' => 'Explain HTTP secret question', 'material_id' => $material->id])
             ->assertUnprocessable()
@@ -175,15 +176,23 @@ class MissingFeaturesTest extends TestCase
 
         Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context): bool {
             $encoded = json_encode($context);
-            if ($encoded === false || str_contains($encoded, 'test-chatbot-key') || str_contains($encoded, 'Explain HTTP secret question') || str_contains($encoded, 'HTTP exchanges') || str_contains($encoded, 'Sensitive raw provider message')) {
+            if ($encoded === false || str_contains($encoded, 'test-chatbot-key') || str_contains($encoded, 'Explain HTTP secret question') || str_contains($encoded, 'HTTP exchanges')) {
                 return false;
             }
 
-            return ($message === 'Gemini API returned an error response.'
-                && ($context['http_status'] ?? null) === 403
-                && ($context['error_status'] ?? null) === 'PERMISSION_DENIED')
-                || ($message === 'Gemini request could not be completed.'
-                && ($context['exception_class'] ?? null) === \RuntimeException::class);
+            if ($message === 'Gemini API returned an error response.') {
+                $providerMsg = $context['provider_error_message'] ?? '';
+
+                return ($context['http_status'] ?? null) === 400
+                    && ($context['error_status'] ?? null) === 'FAILED_PRECONDITION'
+                    && is_string($providerMsg)
+                    && str_contains($providerMsg, '[REDACTED]')
+                    && ! str_contains($providerMsg, "\n")
+                    && mb_strlen($providerMsg, 'UTF-8') <= 243;
+            }
+
+            return $message === 'Gemini request could not be completed.'
+                && ($context['exception_class'] ?? null) === \RuntimeException::class;
         })->twice();
     }
 

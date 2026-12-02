@@ -46,6 +46,7 @@ class Gemini
                     'http_status' => $status,
                     'error_code' => is_int($errorCode) || is_string($errorCode) ? $errorCode : null,
                     'error_status' => is_string($errorStatus) ? $errorStatus : null,
+                    'provider_error_message' => $this->sanitizeProviderErrorMessage($response->json('error.message'), $key),
                 ]);
                 if ($status === 429) {
                     throw ValidationException::withMessages(['ai' => 'AI is busy right now. Please wait a minute and retry.']);
@@ -97,5 +98,24 @@ class Gemini
         }
 
         return 'Unexpected exception during Gemini API request.';
+    }
+
+    private function sanitizeProviderErrorMessage(mixed $message, string $apiKey): ?string
+    {
+        if (! is_string($message)) {
+            return null;
+        }
+        $clean = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $message));
+        if ($clean === '') {
+            return null;
+        }
+        if ($apiKey !== '') {
+            $clean = str_replace($apiKey, '[REDACTED]', $clean);
+        }
+        $clean = (string) preg_replace('/\bAIza[0-9A-Za-z_-]{10,}\b/', '[REDACTED]', $clean);
+
+        return mb_strlen($clean, 'UTF-8') > 240
+            ? mb_substr($clean, 0, 240, 'UTF-8').'...'
+            : $clean;
     }
 }
