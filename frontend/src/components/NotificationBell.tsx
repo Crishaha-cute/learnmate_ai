@@ -23,6 +23,7 @@ import {
   openNotification,
 } from "../services/notifications";
 import type { AppNotification, NotificationType } from "../types/notifications";
+import "../styles/notifications.css";
 
 function formatRelativeTime(iso: string | null): string {
   if (!iso) return "";
@@ -241,10 +242,10 @@ export function NotificationBell() {
   const hasReadItems = items.some((item) => item.read_at !== null);
 
   return (
-    <div ref={containerRef} className="relative inline-block">
+    <div ref={containerRef} className="lm-notif-root">
       <button
         type="button"
-        className="icon-button relative"
+        className="lm-notif-bell"
         aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -255,184 +256,161 @@ export function NotificationBell() {
       >
         <Bell aria-hidden="true" />
         {unreadCount > 0 && (
-          <span
-            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-sm"
-            aria-hidden="true"
-          >
+          <span className="lm-notif-badge" aria-hidden="true">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <section
-          className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 max-h-[75vh] flex flex-col rounded-2xl border border-violet-200 bg-white shadow-xl z-50 overflow-hidden"
-          aria-label="Notifications"
-          role="dialog"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-violet-100 bg-violet-50/40">
-            <div className="flex items-center gap-2">
-              <h2 className="m-0 text-sm font-bold text-slate-900">Notifications</h2>
-              {unreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold">
-                  {unreadCount} new
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              className="p-1 rounded-lg text-slate-500 hover:bg-violet-100 hover:text-slate-700 bg-transparent border-0 cursor-pointer"
-              aria-label="Close notifications"
-              onClick={() => setOpen(false)}
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* Filter & Bulk Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-slate-100 text-xs">
-            <div className="flex items-center gap-1" role="tablist" aria-label="Notification filter">
+        <>
+          <div className="lm-notif-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
+          <section className="lm-notif-panel" aria-label="Notifications" role="dialog">
+            <div className="lm-notif-header">
+              <div className="lm-notif-header-title">
+                <h2>Notifications</h2>
+                {unreadCount > 0 && <span className="lm-notif-pill">{unreadCount} new</span>}
+              </div>
               <button
                 type="button"
-                role="tab"
-                aria-selected={filter === "all"}
-                className={`px-2.5 py-1 rounded-lg font-semibold border-0 cursor-pointer ${
-                  filter === "all" ? "bg-violet-600 text-white" : "bg-transparent text-slate-600 hover:bg-slate-100"
-                }`}
-                onClick={() => setFilter("all")}
+                className="lm-notif-close"
+                aria-label="Close notifications"
+                onClick={() => setOpen(false)}
               >
-                All
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={filter === "unread"}
-                className={`px-2.5 py-1 rounded-lg font-semibold border-0 cursor-pointer ${
-                  filter === "unread" ? "bg-violet-600 text-white" : "bg-transparent text-slate-600 hover:bg-slate-100"
-                }`}
-                onClick={() => setFilter("unread")}
-              >
-                Unread
+                <X aria-hidden="true" />
               </button>
             </div>
-            <div className="flex items-center gap-2">
-              {unreadCount > 0 && (
+
+            <div className="lm-notif-toolbar">
+              <div className="lm-notif-tabs" role="tablist" aria-label="Notification filter">
                 <button
                   type="button"
-                  disabled={bulkBusy}
-                  onClick={() => void handleMarkAllRead()}
-                  className="inline-flex items-center gap-1 text-violet-700 hover:text-violet-900 font-semibold bg-transparent border-0 cursor-pointer disabled:opacity-50"
+                  role="tab"
+                  aria-selected={filter === "all"}
+                  className={`lm-notif-tab${filter === "all" ? " is-active" : ""}`}
+                  onClick={() => setFilter("all")}
                 >
-                  <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Mark all read</span>
+                  All
                 </button>
-              )}
-              {hasReadItems && (
                 <button
                   type="button"
-                  disabled={bulkBusy}
-                  onClick={() => void handleClearRead()}
-                  className="text-slate-500 hover:text-slate-700 font-medium bg-transparent border-0 cursor-pointer disabled:opacity-50"
+                  role="tab"
+                  aria-selected={filter === "unread"}
+                  className={`lm-notif-tab${filter === "unread" ? " is-active" : ""}`}
+                  onClick={() => setFilter("unread")}
                 >
-                  Clear read
+                  Unread
                 </button>
-              )}
-            </div>
-          </div>
-
-          {notice && (
-            <p className="m-0 px-4 py-2 text-xs bg-amber-50 text-amber-800 border-b border-amber-100" role="status">
-              {notice}
-            </p>
-          )}
-          {error && (
-            <p className="m-0 px-4 py-2 text-xs bg-rose-50 text-rose-700 border-b border-rose-100" role="alert">
-              {error}
-            </p>
-          )}
-
-          {/* Body */}
-          <div className="overflow-y-auto flex-1 divide-y divide-slate-100">
-            {loading ? (
-              <div className="p-4 space-y-3" aria-label="Loading notifications">
-                <div className="h-14 rounded-xl bg-violet-50 animate-pulse" />
-                <div className="h-14 rounded-xl bg-violet-50 animate-pulse" />
               </div>
-            ) : items.length === 0 ? (
-              <div className="p-8 text-center">
-                <Bell className="w-8 h-8 text-violet-300 mx-auto mb-2" aria-hidden="true" />
-                <p className="m-0 text-sm font-semibold text-slate-700">
-                  {filter === "unread" ? "No unread notifications" : "No notifications yet"}
-                </p>
-                <p className="m-0 mt-1 text-xs text-slate-500">
-                  Classroom updates, quizzes, and account alerts will appear here.
-                </p>
-              </div>
-            ) : (
-              items.map((item) => {
-                const isUnread = item.read_at === null;
-                const { Icon, className } = notificationIcon(item.type);
-                return (
-                  <div
-                    key={item.id}
-                    className={`flex items-start gap-3 px-4 py-3 transition-colors ${
-                      isUnread ? "bg-violet-50/50 hover:bg-violet-50" : "bg-white hover:bg-slate-50"
-                    }`}
+              <div className="lm-notif-bulk">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={bulkBusy}
+                    onClick={() => void handleMarkAllRead()}
+                    className="lm-notif-bulk-btn"
                   >
-                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${className}`}>
-                      <Icon className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={busyId === item.id}
-                      onClick={() => void handleOpenItem(item)}
-                      className="flex-1 min-w-0 text-left bg-transparent border-0 p-0 cursor-pointer"
+                    <CheckCheck className="w-4 h-4" aria-hidden="true" />
+                    <span>Mark all read</span>
+                  </button>
+                )}
+                {hasReadItems && (
+                  <button
+                    type="button"
+                    disabled={bulkBusy}
+                    onClick={() => void handleClearRead()}
+                    className="lm-notif-bulk-btn muted"
+                  >
+                    Clear read
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {notice && (
+              <p className="lm-notif-alert warn" role="status">
+                {notice}
+              </p>
+            )}
+            {error && (
+              <p className="lm-notif-alert error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="lm-notif-list">
+              {loading ? (
+                <div className="p-4 space-y-3" aria-label="Loading notifications">
+                  <div className="h-16 rounded-xl bg-violet-50 animate-pulse" />
+                  <div className="h-16 rounded-xl bg-violet-50 animate-pulse" />
+                </div>
+              ) : items.length === 0 ? (
+                <div className="lm-notif-empty">
+                  <Bell aria-hidden="true" />
+                  <strong>{filter === "unread" ? "No unread notifications" : "No notifications yet"}</strong>
+                  <p>Classroom updates, quizzes, and account alerts will appear here.</p>
+                </div>
+              ) : (
+                items.map((item) => {
+                  const isUnread = item.read_at === null;
+                  const { Icon, className } = notificationIcon(item.type);
+                  return (
+                    <article
+                      key={item.id}
+                      className={`lm-notif-item${isUnread ? " is-unread" : ""}`}
                     >
-                      <div className="flex items-center gap-1.5">
-                        {isUnread && (
-                          <span className="w-2 h-2 rounded-full bg-violet-600 shrink-0" aria-label="Unread" />
-                        )}
-                        <strong className="text-xs font-bold text-slate-900 truncate">{item.title}</strong>
+                      <div className={`lm-notif-icon ${className}`}>
+                        <Icon aria-hidden="true" />
                       </div>
-                      <p className="m-0 mt-0.5 text-xs text-slate-600 leading-relaxed">{item.message}</p>
-                      <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-400">
-                        {item.classroom_name && (
-                          <span className="font-medium text-violet-700">{item.classroom_name}</span>
-                        )}
-                        <span>{formatRelativeTime(item.created_at)}</span>
-                      </div>
-                    </button>
-                    <div className="flex flex-col gap-1 shrink-0">
-                      {isUnread && (
-                        <button
-                          type="button"
-                          disabled={busyId === item.id}
-                          onClick={() => void handleMarkRead(item)}
-                          title="Mark as read"
-                          aria-label="Mark notification as read"
-                          className="p-1 rounded-lg text-slate-400 hover:text-violet-700 hover:bg-violet-100 bg-transparent border-0 cursor-pointer"
-                        >
-                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                      )}
                       <button
                         type="button"
                         disabled={busyId === item.id}
-                        onClick={() => void handleDelete(item)}
-                        title="Delete notification"
-                        aria-label="Delete notification"
-                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 bg-transparent border-0 cursor-pointer"
+                        onClick={() => void handleOpenItem(item)}
+                        className="lm-notif-body-btn"
                       >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <div className="lm-notif-title-row">
+                          {isUnread && <span className="lm-notif-dot" aria-label="Unread" />}
+                          <span className="lm-notif-title">{item.title}</span>
+                        </div>
+                        <p className="lm-notif-message">{item.message}</p>
+                        <div className="lm-notif-meta">
+                          {item.classroom_name && (
+                            <span className="lm-notif-classroom">Classroom: {item.classroom_name}</span>
+                          )}
+                          <span className="lm-notif-time">{formatRelativeTime(item.created_at)}</span>
+                        </div>
                       </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
+                      <div className="lm-notif-actions">
+                        {isUnread && (
+                          <button
+                            type="button"
+                            disabled={busyId === item.id}
+                            onClick={() => void handleMarkRead(item)}
+                            title="Mark as read"
+                            aria-label="Mark notification as read"
+                            className="lm-notif-action-btn"
+                          >
+                            <Check aria-hidden="true" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busyId === item.id}
+                          onClick={() => void handleDelete(item)}
+                          title="Delete notification"
+                          aria-label="Delete notification"
+                          className="lm-notif-action-btn danger"
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </div>
+          </section>
+        </>
       )}
     </div>
   );

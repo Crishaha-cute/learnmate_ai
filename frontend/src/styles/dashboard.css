@@ -26,7 +26,6 @@
   font-variant-numeric: tabular-nums;
   box-shadow: none;
 }
-.dashboard-page .dashboard-notifications summary { width: 44px; height: 44px; box-shadow: none; }
 .dashboard-page .dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .dashboard-page .dashboard-main,
 .dashboard-page .dashboard-side { min-width: 0; gap: 24px; }
@@ -419,9 +418,6 @@
   color: #15803d;
 }
 
-/* ── Notifications ── */
-.dashboard-notifications { position: relative; }
-.dashboard-notifications .notification-panel { z-index: 30; top: calc(100% + 9px); right: 0; width: min(290px, calc(100vw - 32px)); border-color: #e8e1ef; border-radius: 15px; box-shadow: 0 14px 34px rgba(39, 24, 58, .15); }
 .dashboard-page :is(a, button, summary):focus-visible { outline: 3px solid #7657bd; outline-offset: 3px; }
 
 /* ── Continue learning on dashboard ── */
@@ -622,11 +618,6 @@
 .dashboard-page .xp-row strong { color: #30203f; }
 .dashboard-page .active-pet-card .progress-track { background: #f3eaff; }
 .dashboard-page .active-pet-card .progress-track span { background: linear-gradient(90deg, #9d68f8, #6d3ceb); }
-.dashboard-page .dashboard-notifications,
-.dashboard-page .dashboard-notifications[open] { z-index: 100; }
-.dashboard-page .dashboard-notifications .notification-panel {
-  z-index: 110;
-}
 
 /* Twilight welcome card */
 .dashboard-page .mobile-page-header,
@@ -669,10 +660,13 @@
   pointer-events: none;
 }
 .dashboard-page .mobile-page-header > div:first-child,
-.dashboard-page .desktop-page-heading > div:first-child,
-.dashboard-page .dashboard-header-actions {
+.dashboard-page .desktop-page-heading > div:first-child {
   position: relative;
   z-index: 1;
+}
+.dashboard-page .dashboard-header-actions {
+  position: relative;
+  z-index: 30;
 }
 .dashboard-page .mobile-page-header span,
 .dashboard-page .desktop-page-heading p {
@@ -705,23 +699,3 @@
   box-shadow: 0 3px 0 #c88725, 0 7px 13px rgba(81, 39, 93, .2);
 }
 .dashboard-page .coin-balance svg { width: 16px; height: 16px; color: #9a5c00 !important; stroke-width: 2.8; }
-.dashboard-page .dashboard-notifications summary {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  border: 1px solid rgba(255,255,255,.4);
-  color: white;
-  background: rgba(104, 71, 151, .62);
-  box-shadow: 0 8px 16px rgba(59, 29, 100, .2);
-  backdrop-filter: blur(8px);
-}
-.dashboard-page .dashboard-notifications summary svg { width: 16px; height: 16px; }
-.dashboard-page .dashboard-notifications summary:hover {
-  background: rgba(129, 83, 171, .78);
-}
-.dashboard-page .dashboard-notifications .notification-panel {
-  width: min(320px, calc(100vw - 32px));
-  max-height: min(360px, calc(100dvh - 140px));
-  overflow-y: auto;
-}

@@ -453,8 +453,7 @@ button, a, .folder-card, .pet-choice, .pet-actions button, .quick-grid a, .lesso
 .flashcard-surface,
 .continue-card,
 .feature-page > section,
-.settings-list,
-.notification-panel {
+.settings-list {
   border: 1px solid rgba(139, 92, 246, .16);
   border-radius: 20px;
   background: rgba(255, 255, 255, .9);
@@ -514,15 +513,8 @@ h1, h2, h3, h4, h5, h6 { font-weight: 700; line-height: 1.3; letter-spacing: -.0
 h1 { font-size: var(--text-heading); }
 h2 { font-size: var(--text-subheading); }
 h3, h4, h5, h6 { font-size: var(--text-body); font-weight: 600; }
-.dashboard-notifications { position: relative; flex-shrink: 0; }
 .auth-card .login-options { flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
 .forgot-password-button:disabled { cursor: not-allowed; opacity: .65; }
-.dashboard-notifications summary { list-style: none; min-width: 44px; min-height: 44px; }
-.dashboard-notifications summary svg { width: 18px; height: 18px; }
-.dashboard-notifications summary::-webkit-details-marker { display: none; }
-.notification-panel { position: absolute; z-index: 30; right: 0; top: calc(100% + 8px); width: min(280px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: var(--shadow-card); }
-.notification-panel h2 { margin: 0 0 8px; font-size: var(--text-body); }
-.notification-panel p { margin: 0; color: var(--muted); font-size: var(--text-small); }
 .app-dialog { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 24px; overflow-y: auto; border: 1px solid var(--line); border-radius: 20px; color: var(--ink); background: white; }
 .app-dialog::backdrop { background: rgba(30, 27, 75, .35); }
 .task-dialog[open] { animation: task-dialog-in 400ms cubic-bezier(.22, 1, .36, 1) both; }
