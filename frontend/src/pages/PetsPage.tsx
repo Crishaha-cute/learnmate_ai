@@ -1,14 +1,13 @@
 import { ActionIcon } from "../components/ActionIcon";
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Utensils, Gamepad2, Dumbbell, Palette, Pencil, Heart, Sparkles, Flame, Star, Clock, ChevronRight, Trophy, Coins } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Utensils, Gamepad2, Palette, Pencil, Heart, Sparkles, Flame, Star, Clock, ChevronRight, Trophy, Coins } from "lucide-react";
 import { CoinBalance } from "../components/DailyTasks";
 import type { PetAnimation } from "../components/AnimatedPet";
 import { AnimatedPet } from "../components/AnimatedPet";
 import { ProgressBar } from "../components/ProgressBar";
 import { Modal } from "../components/Modal";
 import { PetCosmetics, PetAccessory } from "../components/PetCosmetics";
-import { PetPracticeQuiz } from "../components/PetPracticeQuiz";
 import { getPet } from "../data/pets";
 import { useDemo } from "../hooks/useDemo";
 import { useWorkspace } from "../hooks/useWorkspace";
@@ -42,12 +41,10 @@ function petMood(fedAt: string | null, playedAt: string | null): { label: string
 export function PetsPage() {
   const { profile, pet } = useDemo();
   const { workspace, calendar, rewards, update } = useWorkspace();
-  const navigate = useNavigate();
   const [message, setMessage] = useState("");
   const [reaction, setReaction] = useState(0);
   const [action, setAction] = useState<PetAnimation>("idle");
   const [styling, setStyling] = useState(false);
-  const [showQuiz, setShowQuiz] = useState(false);
   const species = getPet(profile.petSpecies);
   const mood = petMood(workspace.petCare.fedAt, workspace.petCare.playedAt);
   const streak = calendar?.current_streak ?? 0;
@@ -141,13 +138,6 @@ export function PetsPage() {
         <strong>Play</strong>
         <small>{timeAgo(workspace.petCare.playedAt)}</small>
       </button>
-      <button className="care-btn" onClick={() => {
-        if (update(current => ({ ...current, petCare: { ...current.petCare, trainedAt: new Date().toISOString() } }))) navigate("/flashcards");
-      }}>
-        <span className="care-icon train"><Dumbbell aria-hidden="true" /></span>
-        <strong>Train</strong>
-        <small>Flashcards</small>
-      </button>
       <button className="care-btn" onClick={() => setStyling(true)}>
         <span className="care-icon style"><Palette aria-hidden="true" /></span>
         <strong>Style</strong>
@@ -210,41 +200,10 @@ export function PetsPage() {
               <small>{workspace.petCare.playedAt ? new Date(workspace.petCare.playedAt).toLocaleString() : "Not played yet"}</small>
             </div>
           </div>
-          <div className="care-history-item">
-            <span className="care-history-icon"><Clock aria-hidden="true" /></span>
-            <div>
-              <strong>Last trained</strong>
-              <small>{workspace.petCare.trainedAt ? new Date(workspace.petCare.trainedAt).toLocaleString() : "Not trained yet"}</small>
-            </div>
-          </div>
         </div>
         <p className="care-note">Care is saved on this device. Pet XP is earned through quizzes and study sessions.</p>
       </section>
     </div>
-
-    {/* ══════════════════ SAMPLE QUIZ ══════════════════ */}
-    <section className="pet-quiz-section">
-      <div className="section-heading">
-        <h2>Train Your Pet</h2>
-        <button className="text-action" type="button" onClick={() => setShowQuiz(!showQuiz)}>
-          {showQuiz ? "Hide" : "Quick quiz"} <ChevronRight aria-hidden="true" />
-        </button>
-      </div>
-      {showQuiz ? (
-        <PetPracticeQuiz />
-      ) : (
-        <div className="quiz-prompt-card" onClick={() => setShowQuiz(true)} role="button" tabIndex={0} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setShowQuiz(true); }}>
-          <div className="quiz-prompt-art">
-            <AnimatedPet species={profile.petSpecies ?? "dragon"} animation="studying" size={100} />
-          </div>
-          <div className="quiz-prompt-copy">
-            <h3>Answer a quick question</h3>
-            <p>Help {profile.petName} learn and earn daily rewards.</p>
-          </div>
-          <ChevronRight className="quiz-prompt-arrow" aria-hidden="true" />
-        </div>
-      )}
-    </section>
 
     {/* ══════════════════ QUICK LINKS ══════════════════ */}
     <section className="pet-links">
