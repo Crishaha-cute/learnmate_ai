@@ -8,6 +8,7 @@ use App\Models\ClassroomEnrollment;
 use App\Models\ClassroomMaterial;
 use App\Models\GeneratedQuiz;
 use App\Models\LearningSession;
+use App\Services\NotificationService;
 use App\Services\TeacherQuizGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -93,7 +94,7 @@ class TeacherQuizController extends Controller
         ]);
     }
 
-    public function store(Request $request, TeacherQuizGenerator $generator): JsonResponse
+    public function store(Request $request, TeacherQuizGenerator $generator, NotificationService $notifications): JsonResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
@@ -178,6 +179,10 @@ class TeacherQuizController extends Controller
             'classroom' => fn ($q) => $q->select('id', 'name', 'subject', 'section')->withCount(['enrollments as students_count' => fn ($eq) => $eq->where('status', 'active')]),
             'classroomMaterial:id,title,file_type',
         ]);
+
+        if ($publish) {
+            $notifications->notifyClassroomQuizPublished($classroom, $assignment);
+        }
 
         return response()->json([
             'message' => $publish ? 'Quiz published to classroom.' : 'Quiz saved as draft.',
@@ -402,9 +407,10 @@ class TeacherQuizController extends Controller
         ]);
     }
 
-    public function publish(Request $request, int $id): JsonResponse
+    public function publish(Request $request, int $id, NotificationService $notifications): JsonResponse
     {
         $assignment = $this->findOwnedQuizAssignment($request, $id);
+        $wasPublished = $assignment->published_at !== null && $assignment->status === 'active';
         $assignment->forceFill([
             'status' => 'active',
             'published_at' => $assignment->published_at ?? now(),
@@ -415,6 +421,10 @@ class TeacherQuizController extends Controller
             'classroom' => fn ($q) => $q->select('id', 'name', 'subject', 'section')->withCount(['enrollments as students_count' => fn ($eq) => $eq->where('status', 'active')]),
             'classroomMaterial:id,title,file_type',
         ]);
+
+        if (! $wasPublished && $assignment->classroom) {
+            $notifications->notifyClassroomQuizPublished($assignment->classroom, $assignment);
+        }
 
         return response()->json([
             'message' => 'Quiz published.',

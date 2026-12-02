@@ -1,4 +1,5 @@
-import { Bell, BookOpen, Brain, Bot, CalendarDays, Coins, FileUp, Flame, Layers3, Medal, Sparkles, Star, Target, TrendingUp, Trophy, Zap } from "lucide-react";
+import { BookOpen, Brain, Bot, CalendarDays, Coins, FileUp, Flame, Layers3, Medal, Sparkles, Star, Target, TrendingUp, Trophy, Zap } from "lucide-react";
+import { NotificationBell } from "../components/NotificationBell";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Modal } from "../components/Modal";
 import { AnimatedPet } from "../components/AnimatedPet";
@@ -19,17 +20,6 @@ const actions = [
   { to: "/flashcards", label: "Flashcards", icon: Layers3, color: "amber" },
   { to: "/tutor", label: "Assistant", icon: Bot, color: "green" },
 ];
-
-function Notifications() {
-  const { workspace, rewards } = useWorkspace();
-  const remaining = rewards?.tasks.filter(task => !task.completed).length ?? 0;
-  return <details className="dashboard-notifications">
-    <summary className="icon-button" aria-label="Notifications"><Bell aria-hidden="true" /></summary>
-    <section className="notification-panel" aria-label="Notifications"><h2>Notifications</h2>
-      {workspace.reminders ? <><p>{!rewards ? "Loading tasks…" : remaining ? remaining + " tasks left." : "Tasks complete. Rewards ready!"}</p><Link className="text-action" to="/progress">View progress</Link></> : <><p>No notifications yet.</p><Link className="text-action" to="/settings">Reminders</Link></>}
-    </section>
-  </details>;
-}
 
 /* Mini week heatmap — last 7 days of activity */
 /* Greeting that changes based on time of day */
@@ -70,7 +60,7 @@ export function DashboardPage() {
       </div>
       <div className="dashboard-header-actions">
         <CoinBalance />
-        <Notifications />
+        <NotificationBell />
       </div>
     </header>
 
@@ -82,7 +72,7 @@ export function DashboardPage() {
       </div>
       <div className="dashboard-header-actions">
         <CoinBalance />
-        <Notifications />
+        <NotificationBell />
       </div>
     </div>
 

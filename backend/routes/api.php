@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\RecoveryController;
 use App\Http\Controllers\FlashcardController;
 use App\Http\Controllers\LearningCompletionController;
 use App\Http\Controllers\LearningContinuationController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PetController;
 use App\Http\Controllers\StudentAssignedQuizController;
 use App\Http\Controllers\StudentClassroomController;
@@ -67,6 +68,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/pet', [PetController::class, 'show']);
     Route::post('/pet', [PetController::class, 'store']);
     Route::patch('/pet', [PetController::class, 'update']);
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+    Route::delete('/notifications/read', [NotificationController::class, 'clearRead']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+    Route::get('/notifications/{id}/open', [NotificationController::class, 'open']);
+    Route::delete('/notifications/{id}', [NotificationController::class, 'destroy']);
     Route::middleware('role:teacher')->prefix('teacher')->group(function () {
         Route::get('/dashboard', [TeacherDashboardController::class, 'show']);
         Route::get('/profile', [TeacherProfileController::class, 'show']);

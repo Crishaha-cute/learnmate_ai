@@ -7,6 +7,7 @@ use App\Models\Classroom;
 use App\Models\ClassroomEnrollment;
 use App\Models\ClassroomMaterial;
 use App\Models\LearningSession;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -45,7 +46,7 @@ class StudentClassroomController extends Controller
         ]);
     }
 
-    public function join(Request $request): JsonResponse
+    public function join(Request $request, NotificationService $notifications): JsonResponse
     {
         $data = $request->validate([
             'join_code' => ['required', 'string', 'max:16'],
@@ -102,6 +103,8 @@ class StudentClassroomController extends Controller
                 'enrolled_at' => now(),
             ]);
         });
+
+        $notifications->notifyStudentJoinedClassroom($classroom, $request->user());
 
         return response()->json([
             'message' => 'Successfully enrolled in classroom.',

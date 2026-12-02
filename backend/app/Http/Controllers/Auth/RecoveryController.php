@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\NotificationService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
@@ -27,15 +28,16 @@ class RecoveryController extends Controller
             : 'If an account matches, a password-reset link will be sent.']);
     }
 
-    public function reset(Request $request)
+    public function reset(Request $request, NotificationService $notifications)
     {
         $data = $request->validate([
             'email' => ['required', 'email'], 'token' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'confirmed', PasswordRule::min(8)->mixedCase()->numbers(), function ($attribute, $value, $fail) { if (strlen($value) > 72) $fail('Use a password of at most 72 bytes.'); }],
         ]);
-        $status = Password::reset(['email' => strtolower(trim($data['email'])), ...array_intersect_key($data, array_flip(['token', 'password', 'password_confirmation'])), 'password_confirmation' => $request->input('password_confirmation')], function ($user, $password) {
+        $status = Password::reset(['email' => strtolower(trim($data['email'])), ...array_intersect_key($data, array_flip(['token', 'password', 'password_confirmation'])), 'password_confirmation' => $request->input('password_confirmation')], function ($user, $password) use ($notifications) {
             $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
+            $notifications->notifyPasswordChanged($user);
             event(new PasswordReset($user));
         });
         if ($status !== Password::PASSWORD_RESET) throw ValidationException::withMessages(['token' => 'This reset link is invalid or expired. Request another link.']);

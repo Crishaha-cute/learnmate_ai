@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -147,7 +148,7 @@ class TeacherProfileController extends Controller
         ]);
     }
 
-    public function updatePassword(Request $request): JsonResponse
+    public function updatePassword(Request $request, NotificationService $notifications): JsonResponse
     {
         $user = $request->user();
         $rules = [
@@ -169,6 +170,8 @@ class TeacherProfileController extends Controller
             'password' => Hash::make($data['password']),
             'remember_token' => Str::random(60),
         ])->save();
+
+        $notifications->notifyPasswordChanged($user);
 
         return response()->json([
             'message' => 'Password updated successfully.',

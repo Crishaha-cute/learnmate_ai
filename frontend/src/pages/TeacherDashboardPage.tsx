@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { DonutChart, SimpleBarChart, TrendLineChart } from "../components/AnalyticsCharts";
+import { NotificationBell } from "../components/NotificationBell";
 import { useAuth } from "../hooks/useAuth";
 import { apiUrl } from "../services/api";
 import { getTeacherDashboard } from "../services/teacherDashboard";
@@ -119,16 +120,19 @@ export function TeacherDashboardPage() {
             <h1>Welcome, {teacherName}</h1>
           </div>
         </div>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={loading || refreshing}
-          onClick={() => void loadDashboard(true)}
-          aria-label="Refresh dashboard"
-        >
-          <RefreshCw className={refreshing ? "animate-spin" : ""} aria-hidden="true" />
-          <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <NotificationBell />
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={loading || refreshing}
+            onClick={() => void loadDashboard(true)}
+            aria-label="Refresh dashboard"
+          >
+            <RefreshCw className={refreshing ? "animate-spin" : ""} aria-hidden="true" />
+            <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+          </button>
+        </div>
       </div>
 
       {error && (

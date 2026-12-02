@@ -7,6 +7,7 @@ use App\Models\ClassroomEnrollment;
 use App\Models\ClassroomMaterial;
 use App\Models\User;
 use App\Services\MaterialTextExtractor;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +69,7 @@ class ClassroomMaterialController extends Controller
         ]);
     }
 
-    public function store(Request $request, int $id, MaterialTextExtractor $extractor): JsonResponse
+    public function store(Request $request, int $id, MaterialTextExtractor $extractor, NotificationService $notifications): JsonResponse
     {
         $classroom = Classroom::query()
             ->where('teacher_id', $request->user()->id)
@@ -155,6 +156,7 @@ class ClassroomMaterialController extends Controller
         }
 
         $material->load('uploader:id,name,display_name');
+        $notifications->notifyClassroomMaterialAdded($classroom, $material);
 
         return response()->json([
             'message' => 'Material uploaded successfully.',
@@ -192,7 +194,7 @@ class ClassroomMaterialController extends Controller
         );
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function update(Request $request, int $id, NotificationService $notifications): JsonResponse
     {
         $material = ClassroomMaterial::with(['classroom', 'uploader:id,name,display_name'])->findOrFail($id);
         if (! $material->classroom || $material->classroom->teacher_id !== $request->user()->id) {
@@ -204,10 +206,18 @@ class ClassroomMaterialController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $newTitle = trim($data['title']);
+        $newDescription = isset($data['description']) && trim($data['description']) !== '' ? trim($data['description']) : null;
+        $meaningfulChange = $material->title !== $newTitle || $material->description !== $newDescription;
+
         $material->update([
-            'title' => trim($data['title']),
-            'description' => isset($data['description']) && trim($data['description']) !== '' ? trim($data['description']) : null,
+            'title' => $newTitle,
+            'description' => $newDescription,
         ]);
+
+        if ($meaningfulChange) {
+            $notifications->notifyClassroomMaterialUpdated($material->classroom, $material);
+        }
 
         return response()->json([
             'message' => 'Material updated successfully.',
@@ -215,13 +225,16 @@ class ClassroomMaterialController extends Controller
         ]);
     }
 
-    public function destroy(Request $request, int $id): Response
+    public function destroy(Request $request, int $id, NotificationService $notifications): Response
     {
         $material = ClassroomMaterial::with('classroom')->findOrFail($id);
         if (! $material->classroom || $material->classroom->teacher_id !== $request->user()->id) {
             abort(403, 'Forbidden.');
         }
 
+        $classroom = $material->classroom;
+        $materialId = $material->id;
+        $materialTitle = $material->title;
         $filePath = $material->file_path;
 
         DB::transaction(function () use ($material) {
@@ -231,6 +244,8 @@ class ClassroomMaterialController extends Controller
         if ($filePath && Storage::disk('local')->exists($filePath)) {
             Storage::disk('local')->delete($filePath);
         }
+
+        $notifications->notifyClassroomMaterialRemoved($classroom, $materialId, $materialTitle);
 
         return response()->noContent();
     }

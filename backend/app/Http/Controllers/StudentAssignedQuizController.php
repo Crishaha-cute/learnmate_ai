@@ -6,6 +6,7 @@ use App\Models\Assignment;
 use App\Models\ClassroomEnrollment;
 use App\Models\LearningSession;
 use App\Services\LearningActivityRecorder;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -188,7 +189,7 @@ class StudentAssignedQuizController extends Controller
         ]);
     }
 
-    public function submit(Request $request, int $id, LearningActivityRecorder $recorder): JsonResponse
+    public function submit(Request $request, int $id, LearningActivityRecorder $recorder, NotificationService $notifications): JsonResponse
     {
         $data = $request->validate([
             'session_id' => ['required', 'string'],
@@ -198,7 +199,7 @@ class StudentAssignedQuizController extends Controller
         $assignment = $this->findAuthorizedAssignment($request, $id);
         $student = $request->user();
 
-        return DB::transaction(function () use ($student, $assignment, $data, $recorder) {
+        return DB::transaction(function () use ($student, $assignment, $data, $recorder, $notifications) {
             $student->newQuery()->whereKey($student->id)->lockForUpdate()->firstOrFail();
 
             $session = LearningSession::query()
@@ -262,6 +263,10 @@ class StudentAssignedQuizController extends Controller
             ]);
 
             $recorder->completedSession($student, $session);
+
+            DB::afterCommit(function () use ($notifications, $assignment, $student, $session, $score, $questions) {
+                $notifications->notifyQuizCompleted($assignment, $student, $session, $score, count($questions));
+            });
 
             return response()->json([
                 'message' => 'Quiz submitted successfully.',
