@@ -668,8 +668,8 @@
   position: relative;
   z-index: 30;
 }
-.dashboard-page .mobile-page-header span,
-.dashboard-page .desktop-page-heading p {
+.dashboard-page .mobile-page-header > div:first-child span,
+.dashboard-page .desktop-page-heading > div:first-child p {
   color: rgba(255,245,246,.86);
   font-family: "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
   font-size: 1rem;

@@ -353,7 +353,7 @@
   background: #6d3ceb;
 }
 
-.lm-notif-title {
+.lm-notif-panel .lm-notif-title {
   font-size: 0.9375rem;
   font-weight: 700;
   color: #171447;
@@ -361,7 +361,7 @@
   overflow-wrap: anywhere;
 }
 
-.lm-notif-message {
+.lm-notif-panel .lm-notif-message {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.5;
@@ -369,7 +369,7 @@
   overflow-wrap: anywhere;
 }
 
-.lm-notif-meta {
+.lm-notif-panel .lm-notif-meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -380,14 +380,14 @@
   color: #475569;
 }
 
-.lm-notif-classroom {
+.lm-notif-panel .lm-notif-classroom {
   font-weight: 600;
   color: #5b21b6;
   overflow-wrap: anywhere;
 }
 
-.lm-notif-time {
-  color: #64748b;
+.lm-notif-panel .lm-notif-time {
+  color: #475569;
 }
 
 .lm-notif-actions {
@@ -439,17 +439,17 @@
   margin: 0 auto 10px;
 }
 
-.lm-notif-empty strong {
+.lm-notif-panel .lm-notif-empty strong {
   display: block;
   font-size: 0.9375rem;
   color: #1e1b4b;
 }
 
-.lm-notif-empty p {
+.lm-notif-panel .lm-notif-empty p {
   margin: 6px 0 0;
   font-size: 0.84375rem;
   line-height: 1.5;
-  color: #64748b;
+  color: #475569;
 }
 
 /* Tablet & Desktop dropdown */
