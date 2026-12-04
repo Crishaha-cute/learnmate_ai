@@ -7,6 +7,7 @@ use App\Http\Controllers\GeneratedQuizSessionController;
 use App\Http\Controllers\RewardController;
 use App\Http\Controllers\Auth\RecoveryController;
 use App\Http\Controllers\FlashcardController;
+use App\Http\Controllers\GlobalLeaderboardController;
 use App\Http\Controllers\LearningCompletionController;
 use App\Http\Controllers\LearningContinuationController;
 use App\Http\Controllers\NotificationController;
@@ -68,6 +69,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/pet', [PetController::class, 'show']);
     Route::post('/pet', [PetController::class, 'store']);
     Route::patch('/pet', [PetController::class, 'update']);
+    Route::get('/leaderboard', [GlobalLeaderboardController::class, 'index']);
+    Route::get('/leaderboard/me', [GlobalLeaderboardController::class, 'me']);
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);

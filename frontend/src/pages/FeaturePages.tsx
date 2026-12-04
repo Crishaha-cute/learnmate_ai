@@ -1,7 +1,7 @@
 import { EmailVerificationNotice } from "./RecoveryPages";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Download, LogOut, Settings, ShieldCheck, Trophy } from "lucide-react";
+import { Download, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { Modal } from "../components/Modal";
 import { useAuth } from "../hooks/useAuth";
 import { useDemo } from "../hooks/useDemo";
@@ -30,18 +30,6 @@ export function ProfilePage() {
     finally { setSaving(false); }
   };
   return <div className="page feature-page"><div className="page-heading"><div><h1>Profile</h1></div></div><EmailVerificationNotice /><section className="study-result"><form className="standard-form" onSubmit={save}><label>Full name<input required maxLength={80} autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} /></label><label>Email address<input type="email" value={profile.email} readOnly /></label><label>Pet name<input required minLength={1} maxLength={20} value={petName} onChange={event => setPetName(event.target.value)} /></label><button className="primary-button" disabled={saving}>{saving ? "Saving..." : "Save"}</button>{message && <p role="status">{message}</p>}</form></section><section className="settings-list"><button onClick={() => update(current => ({ ...current, reminders: !current.reminders }))}><span><strong>Reminders</strong><small>{workspace.reminders ? "Daily tasks" : "Off"}</small></span><em>{workspace.reminders ? "On" : "Off"}</em></button><button onClick={() => setPrivacy(true)}><ShieldCheck /><span><strong>Privacy & storage</strong></span></button><Link className="settings-link" to="/settings"><Settings /><span>Settings</span></Link></section>{privacy && <Modal title="Privacy & storage" onClose={() => setPrivacy(false)}><p>Account, pet, and documents are stored privately on the server. Only you can download your files. AI tools send the chosen document or relevant lesson text to Gemini when you request them.</p><p>Flashcards, learning reviews, earned coins, and cosmetics are saved to your account. Pet care and older device-only materials remain local.</p><Link className="secondary-button" to="/settings" onClick={() => setPrivacy(false)}>Data settings</Link></Modal>}</div>;
-}
-
-export function LeaderboardPage() {
-  return <div className="page feature-page">
-    <div className="page-heading"><div><h1>Leaderboard</h1></div></div>
-    <section className="study-result empty-state">
-      <Trophy aria-hidden="true" />
-      <h2>Rankings aren’t available yet</h2>
-      <p>Leaderboard rankings are not enabled yet. Your quiz results are saved privately.</p>
-      <Link className="text-action" to="/progress">View your study progress</Link>
-    </section>
-  </div>;
 }
 
 export function SettingsPage() {
