@@ -9,6 +9,7 @@ use App\Models\LearningSession;
 use App\Models\User;
 use App\Services\LearningActivityRecorder;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class GlobalLeaderboardTest extends TestCase
@@ -195,5 +196,31 @@ class GlobalLeaderboardTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'leaderboard')
             ->assertJsonPath('leaderboard.0.name', 'Alice');
+    }
+
+    public function test_ai_assistant_receives_global_leaderboard_context(): void
+    {
+        config([
+            'ai.gemini_chatbot_key' => 'test-chatbot-key',
+            'ai.gemini_model' => 'gemini-3.8-flash',
+        ]);
+        Http::preventStrayRequests();
+
+        $leader = $this->createStudent('TopLearner', 'owl', 4, 0);
+        $this->awardActivity($leader, 250, CarbonImmutable::now('Asia/Manila')->subHour(), 'l1');
+
+        $student = $this->createStudent('AskUser');
+        $this->actingAs($student, 'sanctum');
+
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode(['answer' => 'You are rank #2, and TopLearner is #1 with 250 XP.'])]]]]],
+        ])]);
+
+        $this->postJson('/api/ai/assistant', ['question' => 'What is my global leaderboard rank?'])
+            ->assertOk();
+
+        Http::assertSent(fn ($req) => str_contains($req['contents'][0]['parts'][0]['text'], '"top_learners_all_time"')
+            && str_contains($req['contents'][0]['parts'][0]['text'], 'TopLearner')
+            && str_contains($req['contents'][0]['parts'][0]['text'], '"xp_to_next_rank":250'));
     }
 }
