@@ -1,4 +1,4 @@
-LearnMate AI - AI, rewards, cosmetics, and email setup
+﻿LearnMate AI - AI, rewards, cosmetics, and email setup
 
 1. Gemini (server only)
 Edit backend/.env and replace the placeholder:
