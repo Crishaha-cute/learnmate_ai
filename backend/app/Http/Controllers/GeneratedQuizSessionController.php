@@ -48,7 +48,7 @@ class GeneratedQuizSessionController extends Controller
             $record = $this->owned($request, $session);
             $quiz = $request->user()->generatedQuizzes()->findOrFail($record->source_id);
             if ($data['position'] >= count($quiz->questions)) throw ValidationException::withMessages(['position' => 'Invalid question position.']);
-            if (isset($data['next_position']) && $data['next_position'] >= count($quiz->questions)) throw ValidationException::withMessages(['next_position' => 'Invalid next question position.']);
+            if (isset($data['next_position']) && ($data['next_position'] < $data['position'] || $data['next_position'] >= count($quiz->questions))) throw ValidationException::withMessages(['next_position' => 'Invalid next question position.']);
             if (! $record->completed_at) {
                 $progress = $record->progress;
                 $progress['position'] = $data['next_position'] ?? $data['position'];
