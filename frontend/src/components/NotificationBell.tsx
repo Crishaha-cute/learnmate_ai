@@ -23,6 +23,7 @@ import {
   openNotification,
 } from "../services/notifications";
 import type { AppNotification, NotificationType } from "../types/notifications";
+import { toast } from "../services/toast";
 import "../styles/notifications.css";
 
 function formatRelativeTime(iso: string | null): string {
@@ -66,6 +67,8 @@ function notificationIcon(type: NotificationType) {
 export function NotificationBell() {
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
+  const initializedCountRef = useRef(false);
+  const previousCountRef = useRef(0);
 
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<"all" | "unread">("all");
@@ -80,7 +83,14 @@ export function NotificationBell() {
   const fetchUnreadCount = useCallback(async () => {
     try {
       const res = await getUnreadNotificationCount();
-      setUnreadCount(res.unread_count);
+      const next = res.unread_count;
+      if (initializedCountRef.current && next > previousCountRef.current) {
+        const diff = next - previousCountRef.current;
+        toast.info(diff === 1 ? "You have a new notification." : `You have ${diff} new notifications.`);
+      }
+      initializedCountRef.current = true;
+      previousCountRef.current = next;
+      setUnreadCount(next);
     } catch {
       // Keep previous badge count on transient polling errors.
     }
@@ -160,10 +170,14 @@ export function NotificationBell() {
         setOpen(false);
         navigate(res.action_url);
       } else if (!res.available) {
-        setNotice(res.reason || "This resource is no longer available.");
+        const reason = res.reason || "This resource is no longer available.";
+        setNotice(reason);
+        toast.warning(reason);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not open notification.");
+      const msg = err instanceof Error ? err.message : "Could not open notification.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
@@ -175,14 +189,18 @@ export function NotificationBell() {
     setError("");
     try {
       const res = await markNotificationRead(item.id);
+      previousCountRef.current = res.unread_count;
       setUnreadCount(res.unread_count);
       setItems((prev) =>
         filter === "unread"
           ? prev.filter((n) => n.id !== item.id)
           : prev.map((n) => (n.id === item.id ? res.notification : n))
       );
+      toast.success("Notification marked as read.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not mark notification as read.");
+      const msg = err instanceof Error ? err.message : "Could not mark notification as read.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
@@ -196,10 +214,17 @@ export function NotificationBell() {
       await deleteNotification(item.id);
       setItems((prev) => prev.filter((n) => n.id !== item.id));
       if (!item.read_at) {
-        setUnreadCount((c) => Math.max(0, c - 1));
+        setUnreadCount((c) => {
+          const next = Math.max(0, c - 1);
+          previousCountRef.current = next;
+          return next;
+        });
       }
+      toast.success("Notification deleted.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete notification.");
+      const msg = err instanceof Error ? err.message : "Could not delete notification.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
@@ -211,14 +236,18 @@ export function NotificationBell() {
     setError("");
     try {
       await markAllNotificationsRead();
+      previousCountRef.current = 0;
       setUnreadCount(0);
       setItems((prev) =>
         filter === "unread"
           ? []
           : prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() }))
       );
+      toast.success("All notifications marked as read.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not mark all notifications as read.");
+      const msg = err instanceof Error ? err.message : "Could not mark all notifications as read.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBulkBusy(false);
     }
@@ -230,10 +259,14 @@ export function NotificationBell() {
     setError("");
     try {
       const res = await clearReadNotifications();
+      previousCountRef.current = res.unread_count;
       setUnreadCount(res.unread_count);
       setItems((prev) => prev.filter((n) => !n.read_at));
+      toast.success("Read notifications cleared.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not clear read notifications.");
+      const msg = err instanceof Error ? err.message : "Could not clear read notifications.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBulkBusy(false);
     }

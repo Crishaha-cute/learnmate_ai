@@ -9,6 +9,7 @@ import { useWorkspace } from "../hooks/useWorkspace";
 import { emptyWorkspace, legacyMaterials } from "../services/workspace";
 import { getMaterial, listMaterials } from "../services/library";
 import { dailyTaskDefinitions } from "../services/dailyTasks";
+import { toast } from "../services/toast";
 import type { StudyMaterial } from "../types/library";
 
 export function ProfilePage() {
@@ -22,11 +23,29 @@ export function ProfilePage() {
   const [privacy, setPrivacy] = useState(false);
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (!fullName.trim() || petName.trim().length < 1) { setMessage("Enter your name and a pet name of 1–20 characters."); return; }
+    if (!fullName.trim() || petName.trim().length < 1) {
+      const msg = "Enter your name and a pet name of 1–20 characters.";
+      setMessage(msg);
+      toast.warning(msg);
+      return;
+    }
     if (saving) return;
     setSaving(true);
-    try { await updateName(fullName); if (await namePet(petName)) setMessage("Profile updated."); else setMessage("Account name saved, but the pet name could not be saved. Please retry."); }
-    catch (err) { setMessage(err instanceof Error ? err.message : "Could not save profile."); }
+    try {
+      await updateName(fullName);
+      if (await namePet(petName)) {
+        setMessage("Profile updated.");
+        toast.success("Profile updated.");
+      } else {
+        const msg = "Account name saved, but the pet name could not be saved. Please retry.";
+        setMessage(msg);
+        toast.warning(msg);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not save profile.";
+      setMessage(msg);
+      toast.error(msg);
+    }
     finally { setSaving(false); }
   };
   return <div className="page feature-page"><div className="page-heading"><div><h1>Profile</h1></div></div><EmailVerificationNotice /><section className="study-result"><form className="standard-form" onSubmit={save}><label>Full name<input required maxLength={80} autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} /></label><label>Email address<input type="email" value={profile.email} readOnly /></label><label>Pet name<input required minLength={1} maxLength={20} value={petName} onChange={event => setPetName(event.target.value)} /></label><button className="primary-button" disabled={saving}>{saving ? "Saving..." : "Save"}</button>{message && <p role="status">{message}</p>}</form></section><section className="settings-list"><button onClick={() => update(current => ({ ...current, reminders: !current.reminders }))}><span><strong>Reminders</strong><small>{workspace.reminders ? "Daily tasks" : "Off"}</small></span><em>{workspace.reminders ? "On" : "Off"}</em></button><button onClick={() => setPrivacy(true)}><ShieldCheck /><span><strong>Privacy & storage</strong></span></button><Link className="settings-link" to="/settings"><Settings /><span>Settings</span></Link></section>{privacy && <Modal title="Privacy & storage" onClose={() => setPrivacy(false)}><p>Account, pet, and documents are stored privately on the server. Only you can download your files. AI tools send the chosen document or relevant lesson text to Gemini when you request them.</p><p>Flashcards, learning reviews, earned coins, and cosmetics are saved to your account. Pet care and older device-only materials remain local.</p><Link className="secondary-button" to="/settings" onClick={() => setPrivacy(false)}>Data settings</Link></Modal>}</div>;
@@ -36,7 +55,7 @@ export function SettingsPage() {
   const { profile, resetDemo } = useDemo();
   const { logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
-  const signOut = async () => { if (signingOut) return; setSigningOut(true); try { await logout(); navigate("/login"); } catch (err) { setMessage(err instanceof Error ? err.message : "Could not sign out."); } finally { setSigningOut(false); } };
+  const signOut = async () => { if (signingOut) return; setSigningOut(true); try { await logout(); navigate("/login"); } catch (err) { const msg = err instanceof Error ? err.message : "Could not sign out."; setMessage(msg); toast.error(msg); } finally { setSigningOut(false); } };
   const { workspace, update } = useWorkspace();
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
@@ -59,7 +78,12 @@ export function SettingsPage() {
       const link = document.createElement("a"); link.href = url; link.download = "learnmate-study-data.json"; link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage("Exported. Download document files separately.");
-    } catch (err) { setMessage(err instanceof Error ? err.message : "Could not export your study data."); }
+      toast.success("Exported. Download document files separately.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not export your study data.";
+      setMessage(msg);
+      toast.error(msg);
+    }
     finally { setBusy(false); }
   };
   const clearData = async () => {

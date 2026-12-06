@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { toast } from "../services/toast";
 import {
   BookOpen,
   Download,
@@ -170,7 +171,9 @@ export function ClassroomMaterialsSection({
         },
         setUploadProgress
       );
-      setNotice(res.message || "Material uploaded.");
+      const noticeMsg = res.message || "Material uploaded.";
+      setNotice(noticeMsg);
+      toast.success(noticeMsg);
       setTitle("");
       setDescription("");
       setSelectedFile(null);
@@ -179,7 +182,9 @@ export function ClassroomMaterialsSection({
       if (fileInputRef.current) fileInputRef.current.value = "";
       await loadMaterials();
     } catch (err) {
-      setUploadError(firstError(err, "Could not upload learning material."));
+      const errMsg = firstError(err, "Could not upload learning material.");
+      setUploadError(errMsg);
+      toast.error(errMsg);
     } finally {
       setUploading(false);
     }
@@ -205,7 +210,9 @@ export function ClassroomMaterialsSection({
     try {
       await downloadClassroomMaterial(material.id, material.original_filename);
     } catch (err) {
-      setError(firstError(err, "Could not download file."));
+      const errMsg = firstError(err, "Could not download file.");
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setDownloadingId(null);
     }
@@ -235,9 +242,13 @@ export function ClassroomMaterialsSection({
       });
       setMaterials((prev) => prev.map((m) => (m.id === editing.id ? res.material : m)));
       setEditing(null);
-      setNotice(res.message || "Material updated.");
+      const noticeMsg = res.message || "Material updated.";
+      setNotice(noticeMsg);
+      toast.success(noticeMsg);
     } catch (err) {
-      setEditError(firstError(err, "Could not update material."));
+      const errMsg = firstError(err, "Could not update material.");
+      setEditError(errMsg);
+      toast.error(errMsg);
     } finally {
       setEditBusy(false);
     }
@@ -250,10 +261,14 @@ export function ClassroomMaterialsSection({
     try {
       await deleteClassroomMaterial(deleting.id);
       setMaterials((prev) => prev.filter((m) => m.id !== deleting.id));
-      setNotice(`Deleted "${deleting.title}".`);
+      const noticeMsg = `Deleted "${deleting.title}".`;
+      setNotice(noticeMsg);
+      toast.success(noticeMsg);
       setDeleting(null);
     } catch (err) {
-      setError(firstError(err, "Could not delete material."));
+      const errMsg = firstError(err, "Could not delete material.");
+      setError(errMsg);
+      toast.error(errMsg);
       setDeleting(null);
     } finally {
       setDeleteBusy(false);

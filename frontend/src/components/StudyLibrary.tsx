@@ -6,6 +6,7 @@ import { AnimatedPet } from "./AnimatedPet";
 import { useDemo } from "../hooks/useDemo";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { ApiError } from "../services/api";
+import { toast } from "../services/toast";
 import { createMaterial, deleteMaterial, getMaterial, materialFile, saveSubject, updateMaterial } from "../services/library";
 import type { MaterialType, StudyMaterial, Subject } from "../types/library";
 import type { LearningSession } from "../types/progress";
@@ -63,7 +64,12 @@ export function MaterialEditor({ initialType = "note", material, subjects, onClo
         response = await createMaterial(form);
       }
       onSaved(response.data);
-    } catch (err) { setError(errorText(err)); }
+      toast.success(material ? "Material updated." : "Material saved.");
+    } catch (err) {
+      const msg = errorText(err);
+      setError(msg);
+      toast.error(msg);
+    }
     finally { setBusy(false); }
   };
   const form = <form className="standard-form" onSubmit={save} aria-busy={busy}>
@@ -117,13 +123,25 @@ export function MaterialReader({ id, subjects, onClose, onChanged, onUseForQuiz 
       const blob = await materialFile(id); const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a"); anchor.href = url; anchor.download = material.original_filename ?? material.title; anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+    } catch (err) {
+      const msg = errorText(err);
+      setError(msg);
+      toast.error(msg);
+    } finally { setBusy(false); }
   };
   const remove = async () => {
     if (!material || busy || !window.confirm(`Delete "${material.title}" and its private file? This cannot be undone.`)) return;
     setBusy(true); setError("");
-    try { await deleteMaterial(id); onChanged("Material deleted."); onClose(); }
-    catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+    try {
+      await deleteMaterial(id);
+      toast.success("Material deleted.");
+      onChanged("Material deleted.");
+      onClose();
+    } catch (err) {
+      const msg = errorText(err);
+      setError(msg);
+      toast.error(msg);
+    } finally { setBusy(false); }
   };
   const reviewed = reviewSaved || Boolean(studySession?.completed_at);
   const secondsLeft = studySession ? Math.max(0, Math.ceil((new Date(studySession.started_at).getTime() + studySession.minimum_seconds * 1000 - clock) / 1000)) : 0;
@@ -131,8 +149,14 @@ export function MaterialReader({ id, subjects, onClose, onChanged, onUseForQuiz 
     if (!material || busy || !studySession) return;
     setBusy(true); setError("");
     try {
-      if (await completeStudy(`material:${id}`, material.title)) { setReviewSaved(true); setStatus("Review saved to your account."); }
-      else setError("Review not saved. Please retry.");
+      if (await completeStudy(`material:${id}`, material.title)) {
+        setReviewSaved(true);
+        setStatus("Review saved to your account.");
+        toast.success("Review saved to your account.");
+      } else {
+        setError("Review not saved. Please retry.");
+        toast.error("Review not saved. Please retry.");
+      }
     } finally { setBusy(false); }
   };
   if (editing && material) return <MaterialEditor material={material} subjects={subjects} onClose={() => setEditing(false)} onSaved={updated => { setMaterial(updated); setEditing(false); setStatus("Material updated."); onChanged("Material updated."); }} />;
@@ -143,7 +167,7 @@ export function MaterialReader({ id, subjects, onClose, onChanged, onUseForQuiz 
       <AnimatedPet species={profile.petSpecies ?? "dragon"} animation="studying" size={100} />
       <p className="storage-note">{material.type.toUpperCase()} · {material.subject?.name ?? "No subject"}{material.file_size ? ` · ${(material.file_size / 1024).toFixed(1)} KB` : ""}</p>
       {material.extraction_error && <p className="notice">{material.extraction_error}</p>}
-      {material.type === "pdf" && <><p className="storage-note">Scanned text extraction sends this PDF to Gemini.</p><button className="secondary-button" disabled={busy} onClick={async () => { if (busy) return; setBusy(true); setError(""); try { const response = await extractScannedText(id); setMaterial(response.data); setStatus("Text extraction complete."); onChanged("Text extracted."); } catch (err) { setError(errorText(err)); } finally { setBusy(false); } }}>{busy ? "Processing…" : "Extract scanned text"}</button></>}
+      {material.type === "pdf" && <><p className="storage-note">Scanned text extraction sends this PDF to Gemini.</p><button className="secondary-button" disabled={busy} onClick={async () => { if (busy) return; setBusy(true); setError(""); try { const response = await extractScannedText(id); setMaterial(response.data); setStatus("Text extraction complete."); toast.success("Text extraction complete."); onChanged("Text extracted."); } catch (err) { const msg = errorText(err); setError(msg); toast.error(msg); } finally { setBusy(false); } }}>{busy ? "Processing…" : "Extract scanned text"}</button></>}
       {material.content ? <div className="note-content">{material.content}</div> : <p>Download to read.</p>}
       <Link className="text-action" to={`/tutor?document=${id}`}>Ask LearnMate about this document</Link>
       {status && <p role="status">{status}</p>}
@@ -158,8 +182,8 @@ export function SubjectManager({ onClose, onChanged }: { onClose: () => void; on
   const [error, setError] = useState("");
   const submit = async (event: FormEvent) => {
     event.preventDefault(); if (busy) return; setBusy(true); setError("");
-    try { await saveSubject(name.trim()); setName(""); onChanged(); }
-    catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+    try { await saveSubject(name.trim()); setName(""); toast.success("Subject added."); onChanged(); }
+    catch (err) { const msg = errorText(err); setError(msg); toast.error(msg); } finally { setBusy(false); }
   };
   return <Modal title="Create subject" onClose={() => { if (!busy) onClose(); }}><form className="standard-form" onSubmit={submit}><label>New subject<input required maxLength={100} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label><div className="dialog-actions"><button className="primary-button subject-manager-submit" disabled={busy}>{busy ? "Saving…" : "Add subject"}</button></div></form>{error && <p className="form-error" role="alert">{error}</p>}</Modal>;
 }
