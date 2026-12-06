@@ -259,6 +259,17 @@ export function StudentClassroomDetailsPage() {
 
       {activeTab === "overview" && (
         <div className="space-y-4">
+          <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm">
+            <h2 className="m-0 text-base font-bold text-slate-900">About This Classroom</h2>
+            <p className="text-sm text-slate-700 whitespace-pre-wrap mt-2 mb-3 leading-relaxed">
+              {classroom.description || "No description provided by the teacher."}
+            </p>
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+              <span>Teacher: <strong className="text-slate-700">{classroom.teacher_name}</strong></span>
+              <span>Enrolled on {formatDate(classroom.enrolled_at)}</span>
+            </div>
+          </section>
+
           {/* Compact Quick Stats */}
           <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
             <button
@@ -292,17 +303,6 @@ export function StudentClassroomDetailsPage() {
               </div>
             </button>
           </div>
-
-          <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm">
-            <h2 className="m-0 text-base font-bold text-slate-900">About This Classroom</h2>
-            <p className="text-sm text-slate-700 whitespace-pre-wrap mt-2 mb-3 leading-relaxed">
-              {classroom.description || "No description provided by the teacher."}
-            </p>
-            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-              <span>Teacher: <strong className="text-slate-700">{classroom.teacher_name}</strong></span>
-              <span>Enrolled on {formatDate(classroom.enrolled_at)}</span>
-            </div>
-          </section>
 
           <div className="grid gap-4 md:grid-cols-2">
             <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm">
