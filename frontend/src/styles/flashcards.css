@@ -1,0 +1,76 @@
+.flashcard-scene {
+  perspective: 1200px;
+  width: 100%;
+}
+
+.flashcard-flipper {
+  position: relative;
+  width: 100%;
+  min-height: 240px;
+  display: grid;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 640px) {
+  .flashcard-flipper {
+    min-height: 300px;
+  }
+}
+
+.flashcard-flipper.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flashcard-flipper:disabled {
+  cursor: default;
+}
+
+.flashcard-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid rgba(139, 92, 246, 0.18);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #ffffff, #f3edff);
+  box-shadow: var(--game-shadow);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  transition: box-shadow 0.22s ease;
+}
+
+.flashcard-flipper:hover .flashcard-face {
+  box-shadow: 0 20px 38px rgba(67, 38, 135, 0.14);
+}
+
+.flashcard-face-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, #ffffff, #eefbf5);
+  border-color: rgba(16, 185, 129, 0.24);
+}
+
+.flashcard-face strong {
+  white-space: pre-wrap;
+  color: var(--game-purple-dark);
+}
+
+.flashcard-face-back strong {
+  color: #065f46;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard-flipper {
+    transition: none;
+  }
+}

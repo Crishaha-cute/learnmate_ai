@@ -12,6 +12,7 @@ import { startCardSet } from "../services/continuation";
 import { ApiError } from "../services/api";
 import { toast } from "../services/toast";
 import { AiFlashcards } from "../components/AiFlashcards";
+import "../styles/flashcards.css";
 
 export function FlashcardsPage() {
   const { profile } = useDemo();
@@ -20,6 +21,7 @@ export function FlashcardsPage() {
   const [editing, setEditing] = useState<Flashcard | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -31,6 +33,7 @@ export function FlashcardsPage() {
 
   const move = (offset: number) => {
     if (totalCards === 0) return;
+    setFlipped(false);
     setIndex((safeIndex + offset + totalCards) % totalCards);
     setMessage("");
   };
@@ -63,14 +66,19 @@ export function FlashcardsPage() {
     }
   };
 
-  const flip = async () => {
+  const toggleFlip = () => {
+    if (!card || busy || studyLoading) return;
+    setFlipped((prev) => !prev);
+  };
+
+  const startReview = async () => {
     if (!card || busy) return;
     setBusy(true);
     setSaveError("");
     try {
       if (!card.synced) await ensureFlashcard(card);
       const response = await startCardSet(card.id);
-      navigate(`/learning/${response.data.id}?reveal=1`);
+      navigate(`/learning/${response.data.id}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not start reviewing.";
       setSaveError(msg);
@@ -89,6 +97,7 @@ export function FlashcardsPage() {
         if (!(err instanceof ApiError && err.status === 404)) throw err;
       });
       if (update((current) => ({ ...current, cards: current.cards.filter((item) => item.id !== card.id) }))) {
+        setFlipped(false);
         setIndex(0);
         setMessage("Flashcard deleted.");
         toast.success("Flashcard deleted.");
@@ -221,25 +230,43 @@ export function FlashcardsPage() {
             </div>
           </div>
 
-          {/* Flashcard Surface */}
-          <button
-            type="button"
-            className="flashcard-surface min-h-[240px] sm:min-h-[300px]"
-            disabled={busy || studyLoading}
-            aria-label="Show answer and start saved review"
-            onClick={() => void flip()}
-          >
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-violet-100/80 text-violet-800 text-xs font-semibold uppercase tracking-wide">
-              Question
-            </span>
-            <strong className="text-base sm:text-xl leading-relaxed max-w-2xl px-2">
-              {card.front}
-            </strong>
-            <small className="text-xs text-slate-500">
-              <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Tap card to flip &amp; review</span>
-            </small>
-          </button>
+          {/* Flashcard 3D Flip Surface */}
+          <div className="flashcard-scene">
+            <button
+              type="button"
+              className={`flashcard-flipper${flipped ? " is-flipped" : ""}`}
+              disabled={busy || studyLoading}
+              aria-pressed={flipped}
+              aria-label={flipped ? "Show question" : "Show answer"}
+              onClick={toggleFlip}
+            >
+              <div className="flashcard-face flashcard-face-front">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-violet-100/80 text-violet-800 text-xs font-semibold uppercase tracking-wide">
+                  Question
+                </span>
+                <strong className="text-base sm:text-xl leading-relaxed max-w-2xl px-2">
+                  {card.front}
+                </strong>
+                <small className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                  <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Tap card to show answer</span>
+                </small>
+              </div>
+
+              <div className="flashcard-face flashcard-face-back">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold uppercase tracking-wide">
+                  Answer
+                </span>
+                <strong className="text-base sm:text-xl leading-relaxed max-w-2xl px-2">
+                  {card.back}
+                </strong>
+                <small className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                  <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Tap card to show question</span>
+                </small>
+              </div>
+            </button>
+          </div>
 
           {/* Bottom Controls: Navigation + Primary Review Action */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
@@ -282,7 +309,7 @@ export function FlashcardsPage() {
               type="button"
               className="primary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2"
               disabled={busy || studyLoading}
-              onClick={() => void flip()}
+              onClick={() => void startReview()}
             >
               <RotateCw className="w-4 h-4" aria-hidden="true" />
               <span>Review set</span>
