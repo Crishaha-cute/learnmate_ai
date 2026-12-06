@@ -181,7 +181,7 @@ export function StudentClassroomDetailsPage() {
 
       {/* Unified Classroom Header */}
       <header className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-6 shadow-sm mb-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">
@@ -203,11 +203,12 @@ export function StudentClassroomDetailsPage() {
 
           <button
             type="button"
-            className="secondary-button danger-text w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 shrink-0"
+            className="secondary-button compact danger-text w-10 h-10 p-0 inline-flex items-center justify-center shrink-0"
+            aria-label="Leave classroom"
+            title="Leave classroom"
             onClick={() => setLeaveOpen(true)}
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
-            <span>Leave Classroom</span>
           </button>
         </div>
       </header>
