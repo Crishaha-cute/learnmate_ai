@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Layers,
   Pencil,
-  Plus,
   RotateCw,
   Search,
   Shuffle,
@@ -124,17 +123,6 @@ export function FlashcardsPage() {
     setFlipped((prev) => !prev);
   };
 
-  const openCreateModal = () => {
-    setSaveError("");
-    setEditing({
-      id: crypto.randomUUID(),
-      deckId: activeDeck && activeDeck.id !== "saved" ? activeDeck.id : null,
-      deckTitle: activeDeck && activeDeck.id !== "saved" ? activeDeck.title : null,
-      front: "",
-      back: "",
-    });
-  };
-
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || !editing?.front.trim() || !editing.back.trim()) return;
@@ -220,19 +208,10 @@ export function FlashcardsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+        <div className="shrink-0">
           <button
             type="button"
-            className="secondary-button min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
-            disabled={busy || studyLoading}
-            onClick={openCreateModal}
-          >
-            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>New card</span>
-          </button>
-          <button
-            type="button"
-            className="primary-button min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 text-xs sm:text-sm"
+            className="primary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 text-xs sm:text-sm"
             disabled={busy || studyLoading}
             onClick={() => {
               setSaveError("");
@@ -556,9 +535,9 @@ export function FlashcardsPage() {
           </div>
           <h2 className="text-lg font-bold text-slate-900 m-0">No flashcards yet</h2>
           <p className="text-sm text-slate-500 max-w-md mx-auto mt-1.5 mb-5">
-            Generate a flashcard set with AI from your documents or uploaded files, or create cards manually.
+            Generate a flashcard set with AI from your documents or uploaded files.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+          <div className="flex items-center justify-center">
             <button
               type="button"
               className="primary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2"
@@ -570,15 +549,6 @@ export function FlashcardsPage() {
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
               <span>Generate with AI</span>
-            </button>
-            <button
-              type="button"
-              className="secondary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2"
-              disabled={busy || studyLoading}
-              onClick={openCreateModal}
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>New card</span>
             </button>
           </div>
         </div>
