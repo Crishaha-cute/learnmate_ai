@@ -4,7 +4,9 @@ import {
   BookOpen,
   CalendarClock,
   ClipboardList,
+  Crown,
   LogOut,
+  Medal,
   Trophy,
   Users,
 } from "lucide-react";
@@ -340,109 +342,258 @@ export function StudentClassroomDetailsPage() {
         </section>
       )}
 
-      {activeTab === "leaderboard" && (
-        <section className="study-result mt-0" aria-label="Classroom Leaderboard">
-          <div className="section-heading">
-            <h2 className="flex items-center gap-2 m-0">
-              <Trophy className="w-5 h-5 text-amber-500" aria-hidden="true" />
-              <span>Classroom Leaderboard</span>
-            </h2>
-            <span className="text-xs text-slate-500">
-              Ranked by correct answers, accuracy, then completed quizzes
-            </span>
-          </div>
+      {activeTab === "leaderboard" && (() => {
+        const selfEntry = leaderboard.find((e) => e.is_self) ?? null;
 
-          {leaderboardLoading ? (
-            <div className="space-y-2 mt-3">
-              <div className="h-10 rounded-lg bg-violet-50 animate-pulse" />
-              <div className="h-10 rounded-lg bg-violet-50 animate-pulse" />
-              <div className="h-10 rounded-lg bg-violet-50 animate-pulse" />
+        const renderRankBadge = (rank: number | null) => {
+          if (rank === null) {
+            return (
+              <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-full text-xs font-semibold bg-slate-100 text-slate-400">
+                —
+              </span>
+            );
+          }
+          if (rank === 1) {
+            return (
+              <span className="inline-flex items-center gap-1 min-w-[28px] h-7 px-2 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                <Crown className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
+                <span>#1</span>
+              </span>
+            );
+          }
+          if (rank === 2) {
+            return (
+              <span className="inline-flex items-center gap-1 min-w-[28px] h-7 px-2 rounded-full text-xs font-bold bg-slate-200/80 text-slate-800 border border-slate-300">
+                <Medal className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                <span>#2</span>
+              </span>
+            );
+          }
+          if (rank === 3) {
+            return (
+              <span className="inline-flex items-center gap-1 min-w-[28px] h-7 px-2 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200">
+                <Medal className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" />
+                <span>#3</span>
+              </span>
+            );
+          }
+          return (
+            <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-full text-xs font-bold bg-violet-50 text-violet-700">
+              #{rank}
+            </span>
+          );
+        };
+
+        return (
+          <section className="study-result mt-0" aria-label="Classroom Leaderboard">
+            <div className="section-heading flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="flex items-center gap-2 m-0">
+                <Trophy className="w-5 h-5 text-amber-500 shrink-0" aria-hidden="true" />
+                <span>Classroom Leaderboard</span>
+              </h2>
+              <span className="text-xs text-slate-500">
+                Ranked by correct answers, accuracy, then completed quizzes
+              </span>
             </div>
-          ) : leaderboardError ? (
-            <p className="form-error mt-3 mb-0" role="alert">
-              {leaderboardError}
-            </p>
-          ) : leaderboard.length > 0 ? (
-            <div className="overflow-x-auto mt-3">
-              <table className="w-full text-sm text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-violet-100 text-xs uppercase text-slate-500">
-                    <th className="py-2 pr-3 font-semibold">Rank</th>
-                    <th className="py-2 pr-3 font-semibold">Student</th>
-                    <th className="py-2 pr-3 font-semibold text-right">Quizzes</th>
-                    <th className="py-2 pr-3 font-semibold text-right">Correct</th>
-                    <th className="py-2 pr-3 font-semibold text-right">Answered</th>
-                    <th className="py-2 pr-3 font-semibold text-right">Accuracy</th>
-                    <th className="py-2 font-semibold text-right">Avg Score</th>
-                  </tr>
-                </thead>
-                <tbody>
+
+            {leaderboardLoading ? (
+              <div className="space-y-2.5 mt-3">
+                <div className="h-20 md:h-11 rounded-xl bg-violet-50 animate-pulse" />
+                <div className="h-20 md:h-11 rounded-xl bg-violet-50 animate-pulse" />
+                <div className="h-20 md:h-11 rounded-xl bg-violet-50 animate-pulse" />
+              </div>
+            ) : leaderboardError ? (
+              <p className="form-error mt-3 mb-0" role="alert">
+                {leaderboardError}
+              </p>
+            ) : leaderboard.length > 0 ? (
+              <>
+                {selfEntry && (
+                  <div className="mt-3 p-3 rounded-xl bg-violet-50/80 border border-violet-200 flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {renderRankBadge(selfEntry.rank)}
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">
+                          Your Standing
+                        </div>
+                        <div className="text-sm font-bold text-slate-900 truncate">
+                          {selfEntry.name}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 sm:gap-4 text-right">
+                      <div>
+                        <div className="text-[11px] text-slate-500">Correct</div>
+                        <div className="text-sm font-bold text-emerald-700">
+                          {selfEntry.total_correct_answers}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-slate-500">Accuracy</div>
+                        <div className="text-sm font-bold text-slate-800">
+                          {selfEntry.accuracy_rate !== null ? `${selfEntry.accuracy_rate}%` : "—"}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-slate-500">Avg Score</div>
+                        <div className="text-sm font-bold text-slate-900">
+                          {selfEntry.average_score !== null ? `${selfEntry.average_score}%` : "—"}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Mobile Card List */}
+                <div className="md:hidden space-y-2.5 mt-3">
                   {leaderboard.map((entry) => (
-                    <tr
+                    <article
                       key={entry.id}
-                      className={`border-b border-slate-100 last:border-0 ${
-                        entry.is_self ? "bg-violet-50/70" : ""
+                      className={`rounded-xl border p-3 transition ${
+                        entry.is_self
+                          ? "border-violet-300 bg-violet-50/70 ring-1 ring-violet-200"
+                          : entry.rank === 1
+                          ? "border-amber-200 bg-amber-50/30"
+                          : entry.rank === 2
+                          ? "border-slate-200 bg-slate-50/60"
+                          : entry.rank === 3
+                          ? "border-orange-200 bg-orange-50/30"
+                          : "border-slate-200 bg-white"
                       }`}
                     >
-                      <td className="py-2.5 pr-3 font-bold text-slate-700 whitespace-nowrap">
-                        {entry.rank !== null ? (
-                          <span
-                            className={`inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-full text-xs ${
-                              entry.rank === 1
-                                ? "bg-amber-100 text-amber-800"
-                                : entry.rank === 2
-                                ? "bg-slate-200 text-slate-800"
-                                : entry.rank === 3
-                                ? "bg-orange-100 text-orange-800"
-                                : "bg-violet-50 text-violet-700"
-                            }`}
-                          >
-                            #{entry.rank}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-3">
+                      <div className="flex items-center justify-between gap-2.5">
                         <div className="flex items-center gap-2.5 min-w-0">
+                          {renderRankBadge(entry.rank)}
                           <div className="w-8 h-8 rounded-full bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0">
                             {getInitials(entry.name)}
                           </div>
-                          <span className="font-medium text-slate-900 truncate">
-                            {entry.name}{" "}
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm text-slate-900 truncate">
+                              {entry.name}
+                            </div>
                             {entry.is_self && (
-                              <span className="text-xs font-semibold text-violet-700">(You)</span>
+                              <span className="inline-block text-[11px] font-semibold text-violet-700">
+                                You
+                              </span>
                             )}
-                          </span>
+                          </div>
                         </div>
-                      </td>
-                      <td className="py-2.5 pr-3 text-right text-slate-700">
-                        {entry.completed_count}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-semibold text-emerald-700">
-                        {entry.total_correct_answers}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right text-slate-600">
-                        {entry.total_answered_questions}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right text-slate-700">
-                        {entry.accuracy_rate !== null ? `${entry.accuracy_rate}%` : "—"}
-                      </td>
-                      <td className="py-2.5 text-right font-semibold text-slate-900">
-                        {entry.average_score !== null ? `${entry.average_score}%` : "—"}
-                      </td>
-                    </tr>
+
+                        <div className="text-right shrink-0">
+                          <div className="text-sm font-bold text-emerald-700">
+                            {entry.total_correct_answers}
+                          </div>
+                          <div className="text-[11px] text-slate-500">Correct</div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1.5 mt-2.5 pt-2.5 border-t border-slate-200/70 text-center">
+                        <div className="rounded-lg bg-white/80 px-1.5 py-1 border border-slate-100">
+                          <div className="text-[10px] uppercase tracking-wide text-slate-500">
+                            Quizzes
+                          </div>
+                          <div className="text-xs font-semibold text-slate-800 mt-0.5">
+                            {entry.completed_count}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-white/80 px-1.5 py-1 border border-slate-100">
+                          <div className="text-[10px] uppercase tracking-wide text-slate-500">
+                            Answered
+                          </div>
+                          <div className="text-xs font-semibold text-slate-800 mt-0.5">
+                            {entry.total_answered_questions}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-white/80 px-1.5 py-1 border border-slate-100">
+                          <div className="text-[10px] uppercase tracking-wide text-slate-500">
+                            Accuracy
+                          </div>
+                          <div className="text-xs font-semibold text-slate-800 mt-0.5">
+                            {entry.accuracy_rate !== null ? `${entry.accuracy_rate}%` : "—"}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-white/80 px-1.5 py-1 border border-slate-100">
+                          <div className="text-[10px] uppercase tracking-wide text-slate-500">
+                            Avg Score
+                          </div>
+                          <div className="text-xs font-semibold text-slate-900 mt-0.5">
+                            {entry.average_score !== null ? `${entry.average_score}%` : "—"}
+                          </div>
+                        </div>
+                      </div>
+                    </article>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="storage-note mt-3 mb-0">
-              No students or completed quizzes in this classroom yet.
-            </p>
-          )}
-        </section>
-      )}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto mt-3">
+                  <table className="w-full text-sm text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-violet-100 text-xs uppercase text-slate-500">
+                        <th className="py-2 pr-3 font-semibold">Rank</th>
+                        <th className="py-2 pr-3 font-semibold">Student</th>
+                        <th className="py-2 pr-3 font-semibold text-right">Quizzes</th>
+                        <th className="py-2 pr-3 font-semibold text-right">Correct</th>
+                        <th className="py-2 pr-3 font-semibold text-right">Answered</th>
+                        <th className="py-2 pr-3 font-semibold text-right">Accuracy</th>
+                        <th className="py-2 font-semibold text-right">Avg Score</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {leaderboard.map((entry) => (
+                        <tr
+                          key={entry.id}
+                          className={`border-b border-slate-100 last:border-0 ${
+                            entry.is_self ? "bg-violet-50/70" : ""
+                          }`}
+                        >
+                          <td className="py-2.5 pr-3 font-bold text-slate-700 whitespace-nowrap">
+                            {renderRankBadge(entry.rank)}
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-8 h-8 rounded-full bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0">
+                                {getInitials(entry.name)}
+                              </div>
+                              <span className="font-medium text-slate-900 truncate">
+                                {entry.name}{" "}
+                                {entry.is_self && (
+                                  <span className="text-xs font-semibold text-violet-700">
+                                    (You)
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 pr-3 text-right text-slate-700">
+                            {entry.completed_count}
+                          </td>
+                          <td className="py-2.5 pr-3 text-right font-semibold text-emerald-700">
+                            {entry.total_correct_answers}
+                          </td>
+                          <td className="py-2.5 pr-3 text-right text-slate-600">
+                            {entry.total_answered_questions}
+                          </td>
+                          <td className="py-2.5 pr-3 text-right text-slate-700">
+                            {entry.accuracy_rate !== null ? `${entry.accuracy_rate}%` : "—"}
+                          </td>
+                          <td className="py-2.5 text-right font-semibold text-slate-900">
+                            {entry.average_score !== null ? `${entry.average_score}%` : "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <p className="storage-note mt-3 mb-0">
+                No students or completed quizzes in this classroom yet.
+              </p>
+            )}
+          </section>
+        );
+      })()}
 
       {leaveOpen && (
         <Modal title="Leave Classroom?" onClose={() => !leaving && setLeaveOpen(false)}>
