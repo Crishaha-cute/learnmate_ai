@@ -203,12 +203,12 @@ export function StudentClassroomDetailsPage() {
 
           <button
             type="button"
-            className="secondary-button compact danger-text w-10 h-10 p-0 inline-flex items-center justify-center shrink-0"
+            className="bg-transparent border-0 p-1.5 -mt-1 -mr-1 text-rose-600 hover:text-rose-700 inline-flex items-center justify-center shrink-0 cursor-pointer"
             aria-label="Leave classroom"
             title="Leave classroom"
             onClick={() => setLeaveOpen(true)}
           >
-            <LogOut className="w-4 h-4" aria-hidden="true" />
+            <LogOut className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
       </header>
