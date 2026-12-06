@@ -1,7 +1,7 @@
 import { ActionIcon } from "../components/ActionIcon";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Plus, RotateCw, Shuffle, Trash2, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pencil, Plus, RotateCw, Shuffle, Sparkles, Trash2 } from "lucide-react";
 import { Modal } from "../components/Modal";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { AnimatedPet } from "../components/AnimatedPet";
@@ -10,6 +10,7 @@ import type { Flashcard } from "../types/workspace";
 import { deleteFlashcard, ensureFlashcard, saveFlashcard } from "../services/progress";
 import { startCardSet } from "../services/continuation";
 import { ApiError } from "../services/api";
+import { toast } from "../services/toast";
 import { AiFlashcards } from "../components/AiFlashcards";
 
 export function FlashcardsPage() {
@@ -22,53 +23,333 @@ export function FlashcardsPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const card = workspace.cards[Math.min(index, Math.max(0, workspace.cards.length - 1))];
-  const move = (offset: number) => { setIndex((index + offset + workspace.cards.length) % workspace.cards.length); setMessage(""); };
+
+  const totalCards = workspace.cards.length;
+  const safeIndex = Math.min(index, Math.max(0, totalCards - 1));
+  const card = workspace.cards[safeIndex];
+  const progressPct = totalCards > 0 ? Math.round(((safeIndex + 1) / totalCards) * 100) : 0;
+
+  const move = (offset: number) => {
+    if (totalCards === 0) return;
+    setIndex((safeIndex + offset + totalCards) % totalCards);
+    setMessage("");
+  };
+
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || !editing?.front.trim() || !editing.back.trim()) return;
-    setBusy(true); setSaveError("");
+    setBusy(true);
+    setSaveError("");
     try {
       const value = await saveFlashcard({ ...editing, front: editing.front.trim(), back: editing.back.trim() });
-      if (update(current => ({ ...current, cards: current.cards.some(item => item.id === value.id) ? current.cards.map(item => item.id === value.id ? value : item) : [...current.cards, value] }))) {
-        setEditing(null); setMessage("Flashcard saved.");
+      if (
+        update((current) => ({
+          ...current,
+          cards: current.cards.some((item) => item.id === value.id)
+            ? current.cards.map((item) => (item.id === value.id ? value : item))
+            : [...current.cards, value],
+        }))
+      ) {
+        setEditing(null);
+        setMessage("Flashcard saved.");
+        toast.success("Flashcard saved.");
       }
-    } catch (err) { setSaveError(err instanceof Error ? err.message : "Could not save this card."); }
-    finally { setBusy(false); }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not save this card.";
+      setSaveError(msg);
+      toast.error(msg);
+    } finally {
+      setBusy(false);
+    }
   };
+
   const flip = async () => {
     if (!card || busy) return;
-    setBusy(true); setSaveError("");
+    setBusy(true);
+    setSaveError("");
     try {
       if (!card.synced) await ensureFlashcard(card);
       const response = await startCardSet(card.id);
       navigate(`/learning/${response.data.id}?reveal=1`);
-    } catch (err) { setSaveError(err instanceof Error ? err.message : "Could not start reviewing."); }
-    finally { setBusy(false); }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not start reviewing.";
+      setSaveError(msg);
+      toast.error(msg);
+    } finally {
+      setBusy(false);
+    }
   };
+
   const remove = async () => {
     if (!card || busy || !window.confirm("Delete this flashcard?")) return;
-    setBusy(true); setSaveError("");
+    setBusy(true);
+    setSaveError("");
     try {
-      await deleteFlashcard(card.id).catch(err => { if (!(err instanceof ApiError && err.status === 404)) throw err; });
-      if (update(current => ({ ...current, cards: current.cards.filter(item => item.id !== card.id) }))) { setIndex(0); setMessage("Flashcard deleted."); }
-    } catch (err) { setSaveError(err instanceof Error ? err.message : "Could not delete this card."); }
-    finally { setBusy(false); }
+      await deleteFlashcard(card.id).catch((err) => {
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      });
+      if (update((current) => ({ ...current, cards: current.cards.filter((item) => item.id !== card.id) }))) {
+        setIndex(0);
+        setMessage("Flashcard deleted.");
+        toast.success("Flashcard deleted.");
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not delete this card.";
+      setSaveError(msg);
+      toast.error(msg);
+    } finally {
+      setBusy(false);
+    }
   };
-  return <div className="page feature-page">
-    <div className="page-heading"><div><h1>Flashcards</h1></div><button className="primary-button compact" disabled={busy || studyLoading} onClick={() => { setSaveError(""); setAiOpen(true); }}><ActionIcon icon={Plus} label="Generate with AI" /></button></div>
-    <AnimatedPet species={profile.petSpecies ?? "dragon"} animation={card ? "studying" : "idle"} size={110} />
-    {message && <p className="notice" role="status">{message}</p>}
-    <AiFlashcards open={aiOpen} onOpenChange={setAiOpen} hideTrigger />
-    {studyLoading && <p role="status">Loading saved cards…</p>}
-    {studyError && <p className="form-error" role="alert">{studyError} <button className="text-action" onClick={() => void refreshStudyData()}>Retry</button></p>}
-    {!editing && (saveError || error) && <p className="form-error" role="alert">{saveError || error}</p>}
-    {card ? <>
-      <p className="storage-note">Card {Math.min(index, workspace.cards.length - 1) + 1} of {workspace.cards.length}</p>
-      <button className="flashcard-surface" disabled={busy || studyLoading} aria-label="Show answer and start saved review" onClick={() => void flip()}><span>Question</span><strong>{card.front}</strong><small><RotateCw aria-hidden="true" /><span className="sr-only">Tap to flip</span></small></button>
-      <div className="dialog-actions"><button className="secondary-button" disabled={busy} onClick={() => move(-1)} aria-label="Previous card"><ArrowLeft /></button><button className="secondary-button" onClick={() => { if (workspace.cards.length > 1) move(1 + Math.floor(Math.random() * (workspace.cards.length - 1))); }} disabled={busy || workspace.cards.length < 2}><ActionIcon icon={Shuffle} label="Shuffle" /></button><button className="secondary-button" disabled={busy} onClick={() => move(1)} aria-label="Next card"><ArrowRight /></button></div>
-      <div className="dialog-actions"><button className="primary-button" disabled={busy || studyLoading} onClick={() => void flip()}>Review set</button><button className="secondary-button" disabled={busy} onClick={() => { setSaveError(""); setEditing({ ...card }); }}><ActionIcon icon={Pencil} label="Edit" /></button><button className="secondary-button danger-text" disabled={busy} onClick={() => void remove()}><ActionIcon icon={Trash2} label="Delete" /></button></div>
-    </> : <section className="empty-state"><h2>No flashcards yet</h2><p>Tap + to generate flashcards with AI from a document or uploaded file.</p><button type="button" className="primary-button" disabled={busy || studyLoading} onClick={() => { setSaveError(""); setAiOpen(true); }}>Generate with AI</button></section>}
-    {editing && <Modal title={workspace.cards.some(item => item.id === editing.id) ? "Edit flashcard" : "Create flashcard"} onClose={() => { if (!busy) setEditing(null); }}><form className="standard-form" onSubmit={save}><label>Question<textarea required maxLength={2000} rows={3} value={editing.front} onChange={event => setEditing({ ...editing, front: event.target.value })} /></label><label>Answer<textarea required maxLength={5000} rows={5} value={editing.back} onChange={event => setEditing({ ...editing, back: event.target.value })} /></label>{(saveError || error) && <p className="form-error" role="alert">{saveError || error}</p>}<button className="primary-button" disabled={busy}>{busy ? "Saving…" : "Save"}</button></form></Modal>}
-  </div>;
+
+  return (
+    <div className="page feature-page">
+      {/* Header */}
+      <div className="page-heading flex-wrap gap-3">
+        <div>
+          <h1 className="m-0">Flashcards</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1 mb-0">
+            Review your study deck or generate cards with AI from any document.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="primary-button compact inline-flex items-center gap-2 shrink-0"
+          disabled={busy || studyLoading}
+          onClick={() => {
+            setSaveError("");
+            setAiOpen(true);
+          }}
+        >
+          <ActionIcon icon={Plus} label="Generate with AI" />
+        </button>
+      </div>
+
+      {/* Companion + Deck Overview Strip */}
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-violet-100 bg-white/90 px-4 py-3 mb-4 shadow-sm">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="shrink-0">
+            <AnimatedPet species={profile.petSpecies ?? "dragon"} animation={card ? "studying" : "idle"} size={64} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">
+              Study Deck
+            </div>
+            <div className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              {totalCards > 0 ? `${totalCards} ${totalCards === 1 ? "flashcard" : "flashcards"} ready` : "Ready to generate"}
+            </div>
+            <p className="text-xs text-slate-500 m-0 hidden sm:block">
+              Tap a card to flip and record your review progress.
+            </p>
+          </div>
+        </div>
+        {totalCards > 0 && (
+          <div className="text-right shrink-0">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-bold">
+              {safeIndex + 1} / {totalCards}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {message && (
+        <p className="notice" role="status">
+          {message}
+        </p>
+      )}
+
+      <AiFlashcards open={aiOpen} onOpenChange={setAiOpen} hideTrigger />
+
+      {studyLoading && <p role="status">Loading saved cards…</p>}
+      {studyError && (
+        <p className="form-error" role="alert">
+          {studyError}{" "}
+          <button className="text-action" onClick={() => void refreshStudyData()}>
+            Retry
+          </button>
+        </p>
+      )}
+      {!editing && (saveError || error) && (
+        <p className="form-error" role="alert">
+          {saveError || error}
+        </p>
+      )}
+
+      {card ? (
+        <div className="space-y-3">
+          {/* Progress + Card Management Bar */}
+          <div className="flex items-center justify-between gap-3 px-1">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 mb-1.5">
+                <span>
+                  Card {safeIndex + 1} of {totalCards}
+                </span>
+                <span>{progressPct}%</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-violet-100 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-violet-600 transition-all duration-300"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                className="secondary-button compact"
+                disabled={busy}
+                onClick={() => {
+                  setSaveError("");
+                  setEditing({ ...card });
+                }}
+                aria-label="Edit flashcard"
+                title="Edit flashcard"
+              >
+                <Pencil className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="secondary-button compact danger-text"
+                disabled={busy}
+                onClick={() => void remove()}
+                aria-label="Delete flashcard"
+                title="Delete flashcard"
+              >
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Flashcard Surface */}
+          <button
+            type="button"
+            className="flashcard-surface min-h-[240px] sm:min-h-[300px]"
+            disabled={busy || studyLoading}
+            aria-label="Show answer and start saved review"
+            onClick={() => void flip()}
+          >
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-violet-100/80 text-violet-800 text-xs font-semibold uppercase tracking-wide">
+              Question
+            </span>
+            <strong className="text-base sm:text-xl leading-relaxed max-w-2xl px-2">
+              {card.front}
+            </strong>
+            <small className="text-xs text-slate-500">
+              <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Tap card to flip &amp; review</span>
+            </small>
+          </button>
+
+          {/* Bottom Controls: Navigation + Primary Review Action */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
+            <div className="grid grid-cols-3 sm:flex items-center gap-2">
+              <button
+                type="button"
+                className="secondary-button inline-flex items-center justify-center gap-1.5 min-h-[44px]"
+                disabled={busy || totalCards < 2}
+                onClick={() => move(-1)}
+                aria-label="Previous card"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span className="sm:hidden text-xs font-semibold">Prev</span>
+              </button>
+              <button
+                type="button"
+                className="secondary-button inline-flex items-center justify-center gap-1.5 min-h-[44px]"
+                onClick={() => {
+                  if (totalCards > 1) move(1 + Math.floor(Math.random() * (totalCards - 1)));
+                }}
+                disabled={busy || totalCards < 2}
+                aria-label="Shuffle card"
+              >
+                <Shuffle className="w-4 h-4" aria-hidden="true" />
+                <span className="text-xs font-semibold">Shuffle</span>
+              </button>
+              <button
+                type="button"
+                className="secondary-button inline-flex items-center justify-center gap-1.5 min-h-[44px]"
+                disabled={busy || totalCards < 2}
+                onClick={() => move(1)}
+                aria-label="Next card"
+              >
+                <span className="sm:hidden text-xs font-semibold">Next</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="primary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2"
+              disabled={busy || studyLoading}
+              onClick={() => void flip()}
+            >
+              <RotateCw className="w-4 h-4" aria-hidden="true" />
+              <span>Review set</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <section className="empty-state">
+          <Sparkles className="w-8 h-8 text-violet-500 mx-auto" aria-hidden="true" />
+          <h2>No flashcards yet</h2>
+          <p className="max-w-md mx-auto">
+            Tap + or click below to generate flashcards with AI from an existing document or a newly uploaded file.
+          </p>
+          <button
+            type="button"
+            className="primary-button inline-flex items-center gap-2"
+            disabled={busy || studyLoading}
+            onClick={() => {
+              setSaveError("");
+              setAiOpen(true);
+            }}
+          >
+            <Sparkles className="w-4 h-4" aria-hidden="true" />
+            <span>Generate with AI</span>
+          </button>
+        </section>
+      )}
+
+      {editing && (
+        <Modal
+          title={workspace.cards.some((item) => item.id === editing.id) ? "Edit flashcard" : "Create flashcard"}
+          onClose={() => {
+            if (!busy) setEditing(null);
+          }}
+        >
+          <form className="standard-form" onSubmit={save}>
+            <label>
+              Question
+              <textarea
+                required
+                maxLength={2000}
+                rows={3}
+                value={editing.front}
+                onChange={(event) => setEditing({ ...editing, front: event.target.value })}
+              />
+            </label>
+            <label>
+              Answer
+              <textarea
+                required
+                maxLength={5000}
+                rows={5}
+                value={editing.back}
+                onChange={(event) => setEditing({ ...editing, back: event.target.value })}
+              />
+            </label>
+            {(saveError || error) && (
+              <p className="form-error" role="alert">
+                {saveError || error}
+              </p>
+            )}
+            <button className="primary-button" disabled={busy}>
+              {busy ? "Saving…" : "Save"}
+            </button>
+          </form>
+        </Modal>
+      )}
+    </div>
+  );
 }
