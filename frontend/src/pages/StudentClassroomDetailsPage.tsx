@@ -305,17 +305,17 @@ export function StudentClassroomDetailsPage() {
             </button>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <h2 className="flex items-center gap-2 m-0 text-base font-bold text-slate-900">
-                  <BookOpen className="w-4 h-4 text-violet-600" aria-hidden="true" />
-                  <span>Recent Materials</span>
+                <h2 className="flex items-center gap-2 m-0 text-base font-bold text-slate-900 min-w-0">
+                  <BookOpen className="w-4 h-4 text-violet-600 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Recent Materials</span>
                 </h2>
                 <button
                   type="button"
                   onClick={() => setTab("materials")}
-                  className="text-violet-700 hover:text-violet-900 font-semibold text-xs bg-transparent border-0 p-0 cursor-pointer"
+                  className="text-violet-700 hover:text-violet-900 font-semibold text-xs bg-transparent border-0 p-0 cursor-pointer shrink-0"
                 >
                   View all
                 </button>
@@ -323,11 +323,11 @@ export function StudentClassroomDetailsPage() {
               {recent_materials.length > 0 ? (
                 <ul className="list-none m-0 p-0 divide-y divide-slate-100">
                   {recent_materials.map((m) => (
-                    <li key={m.id} className="py-2.5 first:pt-0 last:pb-0">
-                      <strong className="block text-sm font-semibold text-slate-900 truncate">
+                    <li key={m.id} className="py-2.5 first:pt-0 last:pb-0 min-w-0">
+                      <strong className="block text-sm font-semibold text-slate-900 break-words">
                         {m.title}
                       </strong>
-                      <time className="block text-xs text-slate-500 mt-0.5">
+                      <time className="block text-xs text-slate-500 mt-0.5 break-words">
                         {m.file_type.toUpperCase()} · Uploaded {formatDate(m.created_at)}
                       </time>
                     </li>
@@ -338,16 +338,16 @@ export function StudentClassroomDetailsPage() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm">
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <h2 className="flex items-center gap-2 m-0 text-base font-bold text-slate-900">
-                  <ClipboardList className="w-4 h-4 text-violet-600" aria-hidden="true" />
-                  <span>Upcoming Quizzes</span>
+                <h2 className="flex items-center gap-2 m-0 text-base font-bold text-slate-900 min-w-0">
+                  <ClipboardList className="w-4 h-4 text-violet-600 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Upcoming Quizzes</span>
                 </h2>
                 <button
                   type="button"
                   onClick={() => setTab("quizzes")}
-                  className="text-violet-700 hover:text-violet-900 font-semibold text-xs bg-transparent border-0 p-0 cursor-pointer"
+                  className="text-violet-700 hover:text-violet-900 font-semibold text-xs bg-transparent border-0 p-0 cursor-pointer shrink-0"
                 >
                   View all
                 </button>
@@ -355,13 +355,13 @@ export function StudentClassroomDetailsPage() {
               {upcoming_quizzes.length > 0 ? (
                 <ul className="list-none m-0 p-0 divide-y divide-slate-100">
                   {upcoming_quizzes.map((q) => (
-                    <li key={q.id} className="py-2.5 first:pt-0 last:pb-0">
-                      <strong className="block text-sm font-semibold text-slate-900 truncate">
+                    <li key={q.id} className="py-2.5 first:pt-0 last:pb-0 min-w-0">
+                      <strong className="block text-sm font-semibold text-slate-900 break-words">
                         {q.title}
                       </strong>
-                      <time className="flex items-center gap-1 text-xs text-slate-500 mt-0.5">
-                        <CalendarClock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">
+                      <time className="flex items-start gap-1 text-xs text-slate-500 mt-0.5 min-w-0">
+                        <CalendarClock className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span className="min-w-0 break-words">
                           {q.question_count} questions · {q.difficulty} · Due {formatDate(q.due_at)}
                         </span>
                       </time>
