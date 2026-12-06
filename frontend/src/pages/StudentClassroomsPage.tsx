@@ -88,7 +88,7 @@ export function StudentClassroomsPage() {
 
   return (
     <div className="page max-w-[1040px]">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+      <header className="flex items-start justify-between gap-3 mb-5">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-violet-700 m-0">
             Learning
@@ -102,10 +102,10 @@ export function StudentClassroomsPage() {
         </div>
         <button
           type="button"
-          className="primary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 shrink-0"
+          className="primary-button compact !min-h-[36px] !px-3 !py-1.5 text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap mt-0.5"
           onClick={openModal}
         >
-          <Plus className="w-4 h-4" aria-hidden="true" />
+          <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
           <span>Join Classroom</span>
         </button>
       </header>
