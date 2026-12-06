@@ -63,10 +63,34 @@ class ActivityCalendar
             $records[] = ['date' => $date->toDateString(), 'total_activities' => $total, 'intensity' => $level, ...$counts];
         }
 
+        $totalStudySeconds = 0;
+        $sessions = $user->learningSessions()
+            ->whereNotNull('started_at')
+            ->whereNotNull('completed_at')
+            ->select(['started_at', 'completed_at'])
+            ->toBase()
+            ->cursor();
+        foreach ($sessions as $session) {
+            $startedAt = CarbonImmutable::parse($session->started_at, 'UTC')->getTimestamp();
+            $completedAt = CarbonImmutable::parse($session->completed_at, 'UTC')->getTimestamp();
+            $duration = $completedAt - $startedAt;
+            if ($duration > 0) {
+                $totalStudySeconds += min($duration, 7200);
+            }
+        }
+
+        $achievements = app(AchievementRecorder::class)->syncForUser($user, [
+            'longest_streak' => $longest,
+            'seven_day_streak_date' => $sevenDayStreakDate,
+            'timezone' => $timezone,
+        ]);
+
         return [
             'timezone' => $timezone, 'start_date' => $start->toDateString(), 'end_date' => $today->toDateString(),
             'total_active_days' => $active, 'current_streak' => $current, 'longest_streak' => $longest,
             'seven_day_streak_date' => $sevenDayStreakDate,
+            'total_study_seconds' => $totalStudySeconds,
+            'achievements' => $achievements,
             'intensity_thresholds' => $thresholds, 'days' => $records,
         ];
     }

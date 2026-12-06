@@ -7,6 +7,15 @@ export interface ActivityDay {
   daily_tasks: number;
   study_sessions: number;
 }
+export interface AchievementRecord {
+  key: string;
+  title: string;
+  description: string;
+  progress: number;
+  goal: number;
+  unlocked: boolean;
+  unlocked_at: string | null;
+}
 export interface ActivityCalendarData {
   timezone: string;
   start_date: string;
@@ -15,6 +24,8 @@ export interface ActivityCalendarData {
   current_streak: number;
   longest_streak: number;
   seven_day_streak_date: string | null;
+  total_study_seconds?: number;
+  achievements?: AchievementRecord[];
   intensity_thresholds: number[];
   days: ActivityDay[];
 }

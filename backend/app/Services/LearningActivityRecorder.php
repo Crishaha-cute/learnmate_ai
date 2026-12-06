@@ -60,5 +60,6 @@ class LearningActivityRecorder
                 $this->dailyTask($user, 'review-cards');
             }
         }
+        app(AchievementRecorder::class)->syncForUser($user);
     }
 }
