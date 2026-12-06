@@ -217,7 +217,7 @@ export function StudentClassroomDetailsPage() {
 
       {/* Navigation Tabs */}
       <div
-        className="flex items-center gap-1.5 overflow-x-auto p-1 rounded-xl bg-violet-50/90 border border-violet-100 mb-5 sm:inline-flex"
+        className="flex flex-wrap sm:inline-flex items-center gap-1.5 w-full sm:w-auto p-1 rounded-xl bg-violet-50/90 border border-violet-100 mb-5"
         role="tablist"
         aria-label="Classroom sections"
       >
@@ -236,7 +236,7 @@ export function StudentClassroomDetailsPage() {
               role="tab"
               aria-selected={isActive}
               onClick={() => setTab(t.id)}
-              className={`shrink-0 min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border-0 cursor-pointer whitespace-nowrap transition ${
+              className={`flex-auto sm:flex-initial min-w-0 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border-0 cursor-pointer transition ${
                 isActive
                   ? "bg-violet-600 text-white shadow-sm"
                   : "bg-transparent text-slate-600 hover:text-violet-700 hover:bg-white/70"
@@ -272,13 +272,13 @@ export function StudentClassroomDetailsPage() {
           </section>
 
           {/* Compact Quick Stats */}
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
             <button
               type="button"
               onClick={() => setTab("materials")}
-              className="text-left p-3 sm:p-4 rounded-2xl border border-violet-100 bg-white hover:border-violet-300 transition cursor-pointer"
+              className="min-w-0 text-center sm:text-left p-2.5 sm:p-4 rounded-2xl border border-violet-100 bg-white hover:border-violet-300 transition cursor-pointer"
             >
-              <div className="text-[11px] sm:text-xs font-semibold text-slate-500">Materials</div>
+              <div className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">Materials</div>
               <div className="text-lg sm:text-2xl font-bold text-slate-900 mt-0.5">
                 {classroom.materials_count}
               </div>
@@ -286,9 +286,9 @@ export function StudentClassroomDetailsPage() {
             <button
               type="button"
               onClick={() => setTab("quizzes")}
-              className="text-left p-3 sm:p-4 rounded-2xl border border-violet-100 bg-white hover:border-violet-300 transition cursor-pointer"
+              className="min-w-0 text-center sm:text-left p-2.5 sm:p-4 rounded-2xl border border-violet-100 bg-white hover:border-violet-300 transition cursor-pointer"
             >
-              <div className="text-[11px] sm:text-xs font-semibold text-slate-500">Quizzes</div>
+              <div className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">Quizzes</div>
               <div className="text-lg sm:text-2xl font-bold text-slate-900 mt-0.5">
                 {classroom.quizzes_count}
               </div>
@@ -296,9 +296,9 @@ export function StudentClassroomDetailsPage() {
             <button
               type="button"
               onClick={() => setTab("classmates")}
-              className="text-left p-3 sm:p-4 rounded-2xl border border-violet-100 bg-white hover:border-violet-300 transition cursor-pointer"
+              className="min-w-0 text-center sm:text-left p-2.5 sm:p-4 rounded-2xl border border-violet-100 bg-white hover:border-violet-300 transition cursor-pointer"
             >
-              <div className="text-[11px] sm:text-xs font-semibold text-slate-500">Classmates</div>
+              <div className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">Classmates</div>
               <div className="text-lg sm:text-2xl font-bold text-slate-900 mt-0.5">
                 {classroom.classmates_count}
               </div>
@@ -497,7 +497,7 @@ export function StudentClassroomDetailsPage() {
             ) : leaderboard.length > 0 ? (
               <>
                 {selfEntry && (
-                  <div className="mt-3 p-3 rounded-xl bg-violet-50/80 border border-violet-200 flex items-center justify-between gap-3 flex-wrap">
+                  <div className="mt-3 p-3 rounded-xl bg-violet-50/80 border border-violet-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       {renderRankBadge(selfEntry.rank)}
                       <div className="min-w-0">
@@ -509,7 +509,7 @@ export function StudentClassroomDetailsPage() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 sm:gap-4 text-right">
+                    <div className="grid grid-cols-3 gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-violet-200/70 text-center sm:text-right sm:flex sm:items-center sm:gap-4">
                       <div>
                         <div className="text-[11px] text-slate-500">Correct</div>
                         <div className="text-sm font-bold text-emerald-700">
@@ -575,7 +575,7 @@ export function StudentClassroomDetailsPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-4 gap-1.5 mt-2.5 pt-2.5 border-t border-slate-200/70 text-center">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 pt-2.5 border-t border-slate-200/70 text-center">
                         <div className="rounded-lg bg-white/80 px-1.5 py-1 border border-slate-100">
                           <div className="text-[10px] uppercase tracking-wide text-slate-500">
                             Quizzes

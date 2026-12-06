@@ -378,26 +378,15 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
           {loading ? (
             <div className="h-32 rounded-xl bg-violet-50 animate-pulse" />
           ) : data?.leaderboard && data.leaderboard.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
-                    <th className="py-2.5 pr-3 font-semibold">Rank</th>
-                    <th className="py-2.5 pr-4 font-semibold">Student</th>
-                    <th className="py-2.5 pr-4 font-semibold">Quizzes</th>
-                    <th className="py-2.5 pr-4 font-semibold">Correct</th>
-                    <th className="py-2.5 pr-4 font-semibold">Answered</th>
-                    <th className="py-2.5 pr-4 font-semibold">Accuracy</th>
-                    <th className="py-2.5 font-semibold">Avg Score</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.leaderboard.map((st) => (
-                    <tr key={st.id} className="border-b border-slate-100 last:border-0">
-                      <td className="py-3 pr-3 font-bold">
+            <>
+              <div className="md:hidden space-y-2.5">
+                {data.leaderboard.map((st) => (
+                  <div key={st.id} className="p-3 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         {st.rank ? (
                           <span
-                            className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
+                            className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold shrink-0 ${
                               st.rank === 1
                                 ? "bg-amber-100 text-amber-800"
                                 : st.rank === 2
@@ -410,32 +399,103 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
                             #{st.rank}
                           </span>
                         ) : (
-                          <span className="text-xs text-slate-400">—</span>
+                          <span className="text-xs text-slate-400 shrink-0">—</span>
                         )}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-8 h-8 rounded-full bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0">
-                            {getInitials(st.name)}
-                          </span>
-                          <Link
-                            to={`/teacher/performance/students/${st.id}`}
-                            className="font-semibold text-slate-900 hover:text-violet-700 hover:underline"
-                          >
-                            {st.name}
-                          </Link>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4 text-slate-700">{st.completed_count}</td>
-                      <td className="py-3 pr-4 font-bold text-violet-700">{st.total_correct_answers ?? 0}</td>
-                      <td className="py-3 pr-4 text-slate-600">{st.total_answered_questions ?? 0}</td>
-                      <td className="py-3 pr-4 font-semibold text-emerald-700">{formatPct(st.accuracy_rate ?? null)}</td>
-                      <td className="py-3 font-semibold text-slate-800">{formatPct(st.average_score)}</td>
+                        <span className="w-8 h-8 rounded-full bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0">
+                          {getInitials(st.name)}
+                        </span>
+                        <Link
+                          to={`/teacher/performance/students/${st.id}`}
+                          className="font-semibold text-sm text-slate-900 hover:text-violet-700 truncate"
+                        >
+                          {st.name}
+                        </Link>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-sm font-bold text-violet-700">{st.total_correct_answers ?? 0}</div>
+                        <div className="text-[10px] uppercase text-slate-500">Correct</div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
+                      <div className="rounded-lg bg-slate-50 px-2 py-1">
+                        <div className="text-[10px] uppercase text-slate-500">Quizzes</div>
+                        <div className="font-semibold text-slate-800">{st.completed_count}</div>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 px-2 py-1">
+                        <div className="text-[10px] uppercase text-slate-500">Answered</div>
+                        <div className="font-semibold text-slate-800">{st.total_answered_questions ?? 0}</div>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 px-2 py-1">
+                        <div className="text-[10px] uppercase text-slate-500">Accuracy</div>
+                        <div className="font-semibold text-emerald-700">{formatPct(st.accuracy_rate ?? null)}</div>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 px-2 py-1">
+                        <div className="text-[10px] uppercase text-slate-500">Avg Score</div>
+                        <div className="font-semibold text-slate-800">{formatPct(st.average_score)}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
+                      <th className="py-2.5 pr-3 font-semibold">Rank</th>
+                      <th className="py-2.5 pr-4 font-semibold">Student</th>
+                      <th className="py-2.5 pr-4 font-semibold">Quizzes</th>
+                      <th className="py-2.5 pr-4 font-semibold">Correct</th>
+                      <th className="py-2.5 pr-4 font-semibold">Answered</th>
+                      <th className="py-2.5 pr-4 font-semibold">Accuracy</th>
+                      <th className="py-2.5 font-semibold">Avg Score</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {data.leaderboard.map((st) => (
+                      <tr key={st.id} className="border-b border-slate-100 last:border-0">
+                        <td className="py-3 pr-3 font-bold">
+                          {st.rank ? (
+                            <span
+                              className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
+                                st.rank === 1
+                                  ? "bg-amber-100 text-amber-800"
+                                  : st.rank === 2
+                                  ? "bg-slate-200 text-slate-800"
+                                  : st.rank === 3
+                                  ? "bg-orange-100 text-orange-800"
+                                  : "bg-violet-50 text-violet-700"
+                              }`}
+                            >
+                              #{st.rank}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-8 h-8 rounded-full bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0">
+                              {getInitials(st.name)}
+                            </span>
+                            <Link
+                              to={`/teacher/performance/students/${st.id}`}
+                              className="font-semibold text-slate-900 hover:text-violet-700 hover:underline"
+                            >
+                              {st.name}
+                            </Link>
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4 text-slate-700">{st.completed_count}</td>
+                        <td className="py-3 pr-4 font-bold text-violet-700">{st.total_correct_answers ?? 0}</td>
+                        <td className="py-3 pr-4 text-slate-600">{st.total_answered_questions ?? 0}</td>
+                        <td className="py-3 pr-4 font-semibold text-emerald-700">{formatPct(st.accuracy_rate ?? null)}</td>
+                        <td className="py-3 font-semibold text-slate-800">{formatPct(st.average_score)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           ) : (
             <p className="storage-note mb-0">No students enrolled in this classroom yet.</p>
           )}
@@ -454,38 +514,73 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
         {loading ? (
           <div className="h-32 rounded-xl bg-violet-50 animate-pulse" />
         ) : data && data.materials.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
-                  <th className="py-2.5 pr-4 font-semibold">Material</th>
-                  <th className="py-2.5 pr-4 font-semibold">Classroom</th>
-                  <th className="py-2.5 pr-4 font-semibold">Students</th>
-                  <th className="py-2.5 pr-4 font-semibold">Attempts</th>
-                  <th className="py-2.5 pr-4 font-semibold">Avg Score</th>
-                  <th className="py-2.5 pr-4 font-semibold">Completion</th>
-                  <th className="py-2.5 text-right font-semibold">Details</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.materials.map((m) => (
-                  <tr key={m.material_id} className="border-b border-slate-100 last:border-0">
-                    <td className="py-3 pr-4 font-semibold text-slate-900">{m.title}</td>
-                    <td className="py-3 pr-4 text-slate-600">{m.classroom_name}</td>
-                    <td className="py-3 pr-4 text-slate-600">{m.students_count}</td>
-                    <td className="py-3 pr-4 text-slate-600">{m.total_attempts}</td>
-                    <td className="py-3 pr-4 font-semibold text-violet-700">{formatPct(m.average_score)}</td>
-                    <td className="py-3 pr-4 text-slate-600">{formatPct(m.completion_rate)}</td>
-                    <td className="py-3 text-right">
-                      <Link to={`/teacher/performance/materials/${m.material_id}`} className="text-violet-700 font-semibold text-xs hover:underline">
-                        View Details
-                      </Link>
-                    </td>
+          <>
+            <div className="md:hidden space-y-2.5">
+              {data.materials.map((m) => (
+                <div key={m.material_id} className="p-3 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-slate-900 break-words">{m.title}</div>
+                      <div className="text-xs text-slate-500 truncate">{m.classroom_name}</div>
+                    </div>
+                    <Link to={`/teacher/performance/materials/${m.material_id}`} className="text-violet-700 font-semibold text-xs shrink-0 hover:underline">
+                      Details
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
+                    <div className="rounded-lg bg-slate-50 px-2 py-1">
+                      <div className="text-[10px] uppercase text-slate-500">Students</div>
+                      <div className="font-semibold text-slate-800">{m.students_count}</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 px-2 py-1">
+                      <div className="text-[10px] uppercase text-slate-500">Attempts</div>
+                      <div className="font-semibold text-slate-800">{m.total_attempts}</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 px-2 py-1">
+                      <div className="text-[10px] uppercase text-slate-500">Avg Score</div>
+                      <div className="font-semibold text-violet-700">{formatPct(m.average_score)}</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 px-2 py-1">
+                      <div className="text-[10px] uppercase text-slate-500">Completion</div>
+                      <div className="font-semibold text-slate-800">{formatPct(m.completion_rate)}</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
+                    <th className="py-2.5 pr-4 font-semibold">Material</th>
+                    <th className="py-2.5 pr-4 font-semibold">Classroom</th>
+                    <th className="py-2.5 pr-4 font-semibold">Students</th>
+                    <th className="py-2.5 pr-4 font-semibold">Attempts</th>
+                    <th className="py-2.5 pr-4 font-semibold">Avg Score</th>
+                    <th className="py-2.5 pr-4 font-semibold">Completion</th>
+                    <th className="py-2.5 text-right font-semibold">Details</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {data.materials.map((m) => (
+                    <tr key={m.material_id} className="border-b border-slate-100 last:border-0">
+                      <td className="py-3 pr-4 font-semibold text-slate-900">{m.title}</td>
+                      <td className="py-3 pr-4 text-slate-600">{m.classroom_name}</td>
+                      <td className="py-3 pr-4 text-slate-600">{m.students_count}</td>
+                      <td className="py-3 pr-4 text-slate-600">{m.total_attempts}</td>
+                      <td className="py-3 pr-4 font-semibold text-violet-700">{formatPct(m.average_score)}</td>
+                      <td className="py-3 pr-4 text-slate-600">{formatPct(m.completion_rate)}</td>
+                      <td className="py-3 text-right">
+                        <Link to={`/teacher/performance/materials/${m.material_id}`} className="text-violet-700 font-semibold text-xs hover:underline">
+                          View Details
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           <p className="storage-note mb-0">No shared materials found for the selected filters.</p>
         )}
@@ -503,41 +598,76 @@ export function TeacherPerformanceView({ fixedClassroomId }: { fixedClassroomId?
         {loading ? (
           <div className="h-32 rounded-xl bg-violet-50 animate-pulse" />
         ) : data && data.students.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
-                  <th className="py-2.5 pr-4 font-semibold">Student</th>
-                  <th className="py-2.5 pr-4 font-semibold">Attempts</th>
-                  <th className="py-2.5 pr-4 font-semibold">Completed</th>
-                  <th className="py-2.5 pr-4 font-semibold">Avg Score</th>
-                  <th className="py-2.5 pr-4 font-semibold">Highest</th>
-                  <th className="py-2.5 pr-4 font-semibold">Last Activity</th>
-                  <th className="py-2.5 text-right font-semibold">History</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.students.map((st) => (
-                  <tr key={st.id} className="border-b border-slate-100 last:border-0">
-                    <td className="py-3 pr-4">
-                      <strong className="text-slate-900 block">{st.name}</strong>
-                      <small className="text-xs text-slate-500">{st.email}</small>
-                    </td>
-                    <td className="py-3 pr-4 text-slate-600">{st.attempts_count}</td>
-                    <td className="py-3 pr-4 text-slate-600">{st.completed_count}</td>
-                    <td className="py-3 pr-4 font-semibold text-violet-700">{formatPct(st.average_score)}</td>
-                    <td className="py-3 pr-4 text-slate-700">{formatPct(st.highest_score)}</td>
-                    <td className="py-3 pr-4 text-slate-500 text-xs">{formatDateTime(st.last_activity_at)}</td>
-                    <td className="py-3 text-right">
-                      <Link to={`/teacher/performance/students/${st.id}`} className="text-violet-700 font-semibold text-xs hover:underline">
-                        View Student
-                      </Link>
-                    </td>
+          <>
+            <div className="md:hidden space-y-2.5">
+              {data.students.map((st) => (
+                <div key={st.id} className="p-3 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <strong className="text-sm text-slate-900 block truncate">{st.name}</strong>
+                      <small className="text-xs text-slate-500 block truncate">{st.email}</small>
+                    </div>
+                    <Link to={`/teacher/performance/students/${st.id}`} className="text-violet-700 font-semibold text-xs shrink-0 hover:underline">
+                      History
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
+                    <div className="rounded-lg bg-slate-50 px-2 py-1">
+                      <div className="text-[10px] uppercase text-slate-500">Attempts</div>
+                      <div className="font-semibold text-slate-800">{st.attempts_count}</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 px-2 py-1">
+                      <div className="text-[10px] uppercase text-slate-500">Completed</div>
+                      <div className="font-semibold text-slate-800">{st.completed_count}</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 px-2 py-1">
+                      <div className="text-[10px] uppercase text-slate-500">Avg Score</div>
+                      <div className="font-semibold text-violet-700">{formatPct(st.average_score)}</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 px-2 py-1">
+                      <div className="text-[10px] uppercase text-slate-500">Highest</div>
+                      <div className="font-semibold text-slate-800">{formatPct(st.highest_score)}</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
+                    <th className="py-2.5 pr-4 font-semibold">Student</th>
+                    <th className="py-2.5 pr-4 font-semibold">Attempts</th>
+                    <th className="py-2.5 pr-4 font-semibold">Completed</th>
+                    <th className="py-2.5 pr-4 font-semibold">Avg Score</th>
+                    <th className="py-2.5 pr-4 font-semibold">Highest</th>
+                    <th className="py-2.5 pr-4 font-semibold">Last Activity</th>
+                    <th className="py-2.5 text-right font-semibold">History</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {data.students.map((st) => (
+                    <tr key={st.id} className="border-b border-slate-100 last:border-0">
+                      <td className="py-3 pr-4">
+                        <strong className="text-slate-900 block">{st.name}</strong>
+                        <small className="text-xs text-slate-500">{st.email}</small>
+                      </td>
+                      <td className="py-3 pr-4 text-slate-600">{st.attempts_count}</td>
+                      <td className="py-3 pr-4 text-slate-600">{st.completed_count}</td>
+                      <td className="py-3 pr-4 font-semibold text-violet-700">{formatPct(st.average_score)}</td>
+                      <td className="py-3 pr-4 text-slate-700">{formatPct(st.highest_score)}</td>
+                      <td className="py-3 pr-4 text-slate-500 text-xs">{formatDateTime(st.last_activity_at)}</td>
+                      <td className="py-3 text-right">
+                        <Link to={`/teacher/performance/students/${st.id}`} className="text-violet-700 font-semibold text-xs hover:underline">
+                          View Student
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           <p className="storage-note mb-0">No enrolled students found for the selected filters.</p>
         )}

@@ -95,14 +95,14 @@ export function ClassroomQuizzesSection({ classroomId }: { classroomId: number }
   };
 
   return (
-    <section className="study-result mt-0" aria-label="Classroom quizzes and assignments">
-      <div className="section-heading flex-wrap gap-2">
-        <h2 className="flex items-center gap-2 m-0">
-          <ClipboardList className="w-5 h-5 text-violet-600" aria-hidden="true" />
+    <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm" aria-label="Classroom quizzes and assignments">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h2 className="flex items-center gap-2 m-0 text-base font-bold text-slate-900">
+          <ClipboardList className="w-5 h-5 text-violet-600 shrink-0" aria-hidden="true" />
           <span>Quizzes & Assignments ({quizzes.length})</span>
         </h2>
-        <Link to={`/teacher/quizzes/create?classroom_id=${classroomId}`} className="primary-button compact">
-          <Plus aria-hidden="true" />
+        <Link to={`/teacher/quizzes/create?classroom_id=${classroomId}`} className="primary-button w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 no-underline">
+          <Plus className="w-4 h-4" aria-hidden="true" />
           <span>Create Quiz</span>
         </Link>
       </div>
@@ -110,17 +110,24 @@ export function ClassroomQuizzesSection({ classroomId }: { classroomId: number }
       {notice && <p className="notice mt-3" role="status">{notice}</p>}
       {error && <p className="form-error mt-3" role="alert">{error}</p>}
 
-      <div className="filter-row my-4 pb-0" role="group" aria-label="Filter quizzes by status">
-        {(["all", "active", "draft", "closed"] as const).map((status) => (
-          <button
-            key={status}
-            type="button"
-            className={statusFilter === status ? "active" : ""}
-            onClick={() => setStatusFilter(status)}
-          >
-            {status === "all" ? "All" : status === "active" ? "Published" : status === "draft" ? "Drafts" : "Closed"}
-          </button>
-        ))}
+      <div className="flex flex-wrap sm:inline-flex items-center gap-1 w-full sm:w-auto p-1 rounded-xl bg-violet-50/90 border border-violet-100 my-4" role="group" aria-label="Filter quizzes by status">
+        {(["all", "active", "draft", "closed"] as const).map((status) => {
+          const isActive = statusFilter === status;
+          return (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`flex-auto sm:flex-initial min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border-0 cursor-pointer transition ${
+                isActive
+                  ? "bg-violet-600 text-white shadow-sm"
+                  : "bg-transparent text-slate-600 hover:text-violet-700 hover:bg-white/70"
+              }`}
+            >
+              {status === "all" ? "All" : status === "active" ? "Published" : status === "draft" ? "Drafts" : "Closed"}
+            </button>
+          );
+        })}
       </div>
 
       {loading ? (
@@ -137,7 +144,7 @@ export function ClassroomQuizzesSection({ classroomId }: { classroomId: number }
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="m-0 text-sm font-bold text-slate-900">{q.title}</h3>
+                  <h3 className="m-0 text-sm font-bold text-slate-900 break-words">{q.title}</h3>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                       q.status === "active"

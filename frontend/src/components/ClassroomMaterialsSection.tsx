@@ -389,7 +389,7 @@ export function ClassroomMaterialsSection({
           />
         </div>
         <div
-          className="flex items-center gap-1 overflow-x-auto p-1 rounded-xl bg-violet-50/90 border border-violet-100 shrink-0"
+          className="flex flex-wrap items-center gap-1 w-full sm:w-auto p-1 rounded-xl bg-violet-50/90 border border-violet-100 shrink-0"
           role="group"
           aria-label="Filter by file type"
         >
@@ -406,7 +406,7 @@ export function ClassroomMaterialsSection({
                 key={item.label}
                 type="button"
                 onClick={() => setTypeFilter(item.value)}
-                className={`shrink-0 min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold border-0 cursor-pointer transition ${
+                className={`flex-auto sm:flex-initial min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold border-0 cursor-pointer transition ${
                   isActive
                     ? "bg-violet-600 text-white shadow-sm"
                     : "bg-transparent text-slate-600 hover:text-violet-700 hover:bg-white/70"
@@ -435,27 +435,27 @@ export function ClassroomMaterialsSection({
                 key={material.id}
                 className="p-4 rounded-xl border border-violet-100 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
-                <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${badge.className}`}>
                     <Icon className="w-5 h-5" aria-hidden="true" />
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="m-0 text-sm font-bold text-slate-900">{material.title}</h3>
-                      <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${badge.className}`}>
+                      <h3 className="m-0 text-sm font-bold text-slate-900 break-words">{material.title}</h3>
+                      <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${badge.className}`}>
                         {badge.label}
                       </span>
                     </div>
                     {material.description && (
-                      <p className="m-0 mt-1 text-xs text-slate-600 line-clamp-2">{material.description}</p>
+                      <p className="m-0 mt-1 text-xs text-slate-600 line-clamp-2 break-words">{material.description}</p>
                     )}
-                    <p className="m-0 mt-1 text-xs text-slate-500">
+                    <p className="m-0 mt-1 text-xs text-slate-500 break-all sm:break-words">
                       {material.original_filename} · {formatFileSize(material.file_size)} · Uploaded {formatDate(material.created_at)}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                   <button
                     type="button"
                     onClick={() => void openDetail(material)}

@@ -300,40 +300,40 @@ export function TeacherClassroomDetailsPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              className="secondary-button min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
+              className="secondary-button flex-1 sm:flex-initial min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
               onClick={openEdit}
             >
-              <Pencil className="w-4 h-4" aria-hidden="true" />
+              <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Edit</span>
             </button>
             {classroom.status === "active" ? (
               <button
                 type="button"
-                className="secondary-button min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
+                className="secondary-button flex-1 sm:flex-initial min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
                 onClick={() => setConfirm({ type: "archive" })}
               >
-                <Archive className="w-4 h-4" aria-hidden="true" />
+                <Archive className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Archive</span>
               </button>
             ) : (
               <button
                 type="button"
-                className="secondary-button min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
+                className="secondary-button flex-1 sm:flex-initial min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
                 onClick={() => setConfirm({ type: "restore" })}
               >
-                <ArchiveRestore className="w-4 h-4" aria-hidden="true" />
+                <ArchiveRestore className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Restore</span>
               </button>
             )}
             <button
               type="button"
-              className="secondary-button danger-text min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
+              className="secondary-button danger-text flex-1 sm:flex-initial min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
               onClick={() => setConfirm({ type: "delete" })}
             >
-              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Delete</span>
             </button>
           </div>
@@ -345,7 +345,7 @@ export function TeacherClassroomDetailsPage() {
 
       {/* Classroom Tabs */}
       <div
-        className="flex items-center gap-1.5 overflow-x-auto p-1 rounded-xl bg-violet-50/90 border border-violet-100 mb-5 sm:inline-flex"
+        className="flex flex-wrap sm:inline-flex items-center gap-1.5 w-full sm:w-auto p-1 rounded-xl bg-violet-50/90 border border-violet-100 mb-5"
         role="tablist"
         aria-label="Classroom sections"
       >
@@ -367,7 +367,7 @@ export function TeacherClassroomDetailsPage() {
                 else params.set("tab", t.id);
                 setParams(params, { replace: true });
               }}
-              className={`shrink-0 min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border-0 cursor-pointer whitespace-nowrap transition ${
+              className={`flex-auto sm:flex-initial min-w-0 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border-0 cursor-pointer transition ${
                 isActive
                   ? "bg-violet-600 text-white shadow-sm"
                   : "bg-transparent text-slate-600 hover:text-violet-700 hover:bg-white/70"
