@@ -96,9 +96,6 @@ export function StudentClassroomsPage() {
           <h1 className="m-0 mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
             My Classrooms
           </h1>
-          <p className="text-sm text-slate-500 mt-1 mb-0">
-            Access your joined classes, study materials, quizzes, and rankings.
-          </p>
         </div>
         <button
           type="button"
