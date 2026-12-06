@@ -7,7 +7,9 @@ const post = <T,>(path: string, body: unknown) => request<T>(path, { method: "PO
 export const aiError = (error: unknown) => error instanceof ApiError && Object.keys(error.errors).length ? Object.values(error.errors).flat().join(" ") : error instanceof Error ? error.message : "Could not complete this request.";
 export const generateQuiz = (materialId: number, formats: QuizFormat[], difficulty: QuizDifficulty, count: number) => post<{ data: { session_id: string } }>("/api/ai/quizzes", { material_id: materialId, formats, difficulty, count });
 export async function generateFlashcards(materialId: number, count: number) {
-  const result = await post("/api/ai/flashcards", { material_id: materialId, count }); activityUpdated(); return result;
+  const result = await post<{ data?: { deckId?: string | null }[]; deck_id?: string; deck_title?: string }>("/api/ai/flashcards", { material_id: materialId, count });
+  activityUpdated();
+  return result;
 }
 export const askAssistant = (question: string, materialId?: number, history: { role: string; text: string }[] = []) => request<{ data: { answer: string; sources: { id: number; title: string }[] } }>("/api/ai/assistant", { method: "POST", skipLoading: true, body: JSON.stringify({ question, material_id: materialId, history }), signal: AbortSignal.timeout(120000) });
 export const extractScannedText = (id: number) => post<{ data: StudyMaterial }>(`/api/study-materials/${id}/ocr`, {});

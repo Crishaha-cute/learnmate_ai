@@ -179,11 +179,19 @@ class AiLearningController extends Controller
         $result = $ai->generate('Create exactly '.$data['count'].' concise flashcards based only on this study document. Each front is a question, each back its accurate answer. Document JSON: '.$this->context($material),
             ['type' => 'object', 'properties' => ['cards' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['front' => ['type' => 'string'], 'back' => ['type' => 'string']], 'required' => ['front', 'back']]]], 'required' => ['cards']]);
         if (Validator::make($result, ['cards' => ['required', 'array', 'size:'.$data['count']], 'cards.*.front' => ['required', 'string', 'max:2000'], 'cards.*.back' => ['required', 'string', 'max:5000']])->fails()) throw ValidationException::withMessages(['ai' => 'AI returned invalid flashcards. Nothing was saved; please retry.']);
-        return DB::transaction(function () use ($request, $result, $recorder) {
+        return DB::transaction(function () use ($request, $material, $result, $recorder) {
             $request->user()->newQuery()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
-            $cards = array_map(fn ($card) => $request->user()->flashcards()->create(['client_id' => (string) Str::uuid(), 'front' => $card['front'], 'back' => $card['back']])->apiData(), $result['cards']);
+            $deckId = (string) Str::uuid();
+            $deckTitle = mb_substr(trim((string) ($material->title ?? '')) ?: 'Generated flashcards', 0, 200);
+            $cards = array_map(fn ($card) => $request->user()->flashcards()->create([
+                'client_id' => (string) Str::uuid(),
+                'deck_id' => $deckId,
+                'deck_title' => $deckTitle,
+                'front' => $card['front'],
+                'back' => $card['back'],
+            ])->apiData(), $result['cards']);
             $recorder->dailyTask($request->user(), 'create-card');
-            return response()->json(['data' => $cards], 201);
+            return response()->json(['data' => $cards, 'deck_id' => $deckId, 'deck_title' => $deckTitle], 201);
         });
     }
 

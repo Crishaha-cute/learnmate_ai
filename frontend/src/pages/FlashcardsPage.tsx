@@ -1,5 +1,5 @@
 import { ActionIcon } from "../components/ActionIcon";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Pencil, Plus, RotateCw, Shuffle, Sparkles, Trash2 } from "lucide-react";
 import { Modal } from "../components/Modal";
@@ -20,15 +20,39 @@ export function FlashcardsPage() {
   const navigate = useNavigate();
   const [editing, setEditing] = useState<Flashcard | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
 
-  const totalCards = workspace.cards.length;
+  const decks = useMemo(() => {
+    const groups = new Map<string, { id: string; title: string; cards: Flashcard[]; latestAt: number }>();
+    for (const item of workspace.cards) {
+      const key = item.deckId || "saved";
+      const createdTs = item.createdAt ? new Date(item.createdAt).getTime() : 0;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.cards.push(item);
+        if (createdTs > existing.latestAt) existing.latestAt = createdTs;
+      } else {
+        groups.set(key, {
+          id: key,
+          title: item.deckTitle?.trim() || (key === "saved" ? "Saved flashcards" : "Flashcard set"),
+          cards: [item],
+          latestAt: createdTs,
+        });
+      }
+    }
+    return Array.from(groups.values()).sort((a, b) => b.latestAt - a.latestAt);
+  }, [workspace.cards]);
+
+  const activeDeck = decks.find((d) => d.id === selectedDeckId) ?? decks[0] ?? null;
+  const activeCards = activeDeck?.cards ?? [];
+  const totalCards = activeCards.length;
   const safeIndex = Math.min(index, Math.max(0, totalCards - 1));
-  const card = workspace.cards[safeIndex];
+  const card = activeCards[safeIndex];
   const progressPct = totalCards > 0 ? Math.round(((safeIndex + 1) / totalCards) * 100) : 0;
 
   const move = (offset: number) => {
@@ -142,10 +166,12 @@ export function FlashcardsPage() {
           </div>
           <div className="min-w-0">
             <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">
-              Study Deck
+              {activeDeck ? activeDeck.title : "Study Deck"}
             </div>
             <div className="text-sm sm:text-base font-bold text-slate-900 truncate">
-              {totalCards > 0 ? `${totalCards} ${totalCards === 1 ? "flashcard" : "flashcards"} ready` : "Ready to generate"}
+              {totalCards > 0
+                ? `${totalCards} ${totalCards === 1 ? "flashcard" : "flashcards"} in this set`
+                : "Ready to generate"}
             </div>
             <p className="text-xs text-slate-500 m-0 hidden sm:block">
               Tap a card to flip and record your review progress.
@@ -161,13 +187,62 @@ export function FlashcardsPage() {
         )}
       </div>
 
+      {decks.length > 1 && (
+        <div
+          className="flex items-center gap-2 overflow-x-auto pb-1 mb-4 sm:flex-wrap"
+          role="tablist"
+          aria-label="Flashcard sets"
+        >
+          {decks.map((deck) => {
+            const isActive = deck.id === activeDeck?.id;
+            return (
+              <button
+                key={deck.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => {
+                  setSelectedDeckId(deck.id);
+                  setIndex(0);
+                  setFlipped(false);
+                  setMessage("");
+                }}
+                className={`shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer transition ${
+                  isActive
+                    ? "bg-violet-600 text-white border-violet-600 shadow-sm"
+                    : "bg-white text-slate-700 border-violet-200 hover:border-violet-400 hover:text-violet-700"
+                }`}
+              >
+                <span className="max-w-[180px] truncate">{deck.title}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    isActive ? "bg-white/20 text-white" : "bg-violet-50 text-violet-700"
+                  }`}
+                >
+                  {deck.cards.length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {message && (
         <p className="notice" role="status">
           {message}
         </p>
       )}
 
-      <AiFlashcards open={aiOpen} onOpenChange={setAiOpen} hideTrigger />
+      <AiFlashcards
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        hideTrigger
+        onGenerated={(deckId) => {
+          if (deckId) setSelectedDeckId(deckId);
+          setIndex(0);
+          setFlipped(false);
+        }}
+      />
 
       {studyLoading && <p role="status">Loading saved cards…</p>}
       {studyError && (

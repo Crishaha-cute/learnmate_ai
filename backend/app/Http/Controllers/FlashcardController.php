@@ -16,10 +16,26 @@ class FlashcardController extends Controller
 
     public function store(Request $request, LearningActivityRecorder $recorder)
     {
-        $data = $request->validate(['id' => ['required', 'uuid'], 'front' => ['required', 'string', 'max:2000'], 'back' => ['required', 'string', 'max:5000'], 'user_id' => ['missing'], 'created_at' => ['missing']]);
+        $data = $request->validate([
+            'id' => ['required', 'uuid'],
+            'deck_id' => ['nullable', 'string', 'max:64'],
+            'deck_title' => ['nullable', 'string', 'max:200'],
+            'front' => ['required', 'string', 'max:2000'],
+            'back' => ['required', 'string', 'max:5000'],
+            'user_id' => ['missing'],
+            'created_at' => ['missing'],
+        ]);
         $card = DB::transaction(function () use ($request, $data, $recorder) {
             $request->user()->newQuery()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
-            $card = $request->user()->flashcards()->firstOrCreate(['client_id' => $data['id']], ['front' => $data['front'], 'back' => $data['back']]);
+            $card = $request->user()->flashcards()->firstOrCreate(
+                ['client_id' => $data['id']],
+                [
+                    'deck_id' => $data['deck_id'] ?? null,
+                    'deck_title' => $data['deck_title'] ?? null,
+                    'front' => $data['front'],
+                    'back' => $data['back'],
+                ]
+            );
             if ($card->wasRecentlyCreated) {
                 $recorder->dailyTask($request->user(), 'create-card');
             }

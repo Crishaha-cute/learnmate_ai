@@ -33,19 +33,37 @@ class LearningContinuationController extends Controller
         return DB::transaction(function () use ($request, $recorder, $data) {
             $user = $request->user();
             $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            if (isset($data['card_id'])) $user->flashcards()->where('client_id', $data['card_id'])->firstOrFail();
-            // One unfinished set per account, including sessions started on an earlier day.
-            $record = $user->learningSessions()->where('activity_type', 'flashcard_deck')->whereNull('completed_at')->first();
-            if (! $record) {
+            $selectedCard = isset($data['card_id'])
+                ? $user->flashcards()->where('client_id', $data['card_id'])->firstOrFail()
+                : null;
+
+            if ($selectedCard && $selectedCard->deck_id) {
+                $ids = $user->flashcards()->where('deck_id', $selectedCard->deck_id)->orderBy('id')->pluck('client_id')->all();
+                $deckTitle = $selectedCard->deck_title ?: 'Your flashcards';
+            } elseif ($selectedCard) {
+                $ids = $user->flashcards()->whereNull('deck_id')->orderBy('id')->pluck('client_id')->all();
+                $deckTitle = 'Your flashcards';
+            } else {
                 $ids = $user->flashcards()->orderBy('id')->pluck('client_id')->all();
-                if (! $ids) throw ValidationException::withMessages(['cards' => 'Add a flashcard to start reviewing.']);
+                $deckTitle = 'Your flashcards';
+            }
+
+            if (! $ids) throw ValidationException::withMessages(['cards' => 'Add a flashcard to start reviewing.']);
+            $sourceId = hash('sha256', implode(',', $ids));
+
+            $record = $user->learningSessions()
+                ->where('activity_type', 'flashcard_deck')
+                ->where('source_id', $sourceId)
+                ->whereNull('completed_at')
+                ->first();
+            if (! $record) {
                 $reviewed = $user->learningSessions()->where('activity_type', 'flashcard_review')->where('activity_date', $recorder->date($user))
                     ->whereNotNull('completed_at')->pluck('source_id')->all();
                 $reviewed = array_values(array_intersect($ids, $reviewed));
                 $remaining = array_values(array_diff($ids, $reviewed));
                 $record = $user->learningSessions()->firstOrCreate([
-                    'activity_type' => 'flashcard_deck', 'source_type' => 'flashcard_deck', 'source_id' => hash('sha256', implode(',', $ids)), 'activity_date' => $recorder->date($user),
-                ], ['title' => 'Your flashcards', 'started_at' => CarbonImmutable::now('UTC'), 'progress' => [
+                    'activity_type' => 'flashcard_deck', 'source_type' => 'flashcard_deck', 'source_id' => $sourceId, 'activity_date' => $recorder->date($user),
+                ], ['title' => $deckTitle, 'started_at' => CarbonImmutable::now('UTC'), 'progress' => [
                     'card_ids' => $ids, 'reviewed_ids' => $reviewed, 'current_id' => $data['card_id'] ?? ($remaining[0] ?? $ids[0]), 'revealed_id' => null,
                 ]]);
             }

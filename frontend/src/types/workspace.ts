@@ -6,7 +6,7 @@ export interface Material {
   fileName?: string;
   createdAt: string;
 }
-export interface Flashcard { id: string; front: string; back: string; createdAt?: string; synced?: boolean; }
+export interface Flashcard { id: string; deckId?: string | null; deckTitle?: string | null; front: string; back: string; createdAt?: string; synced?: boolean; }
 export type DailyTaskId = "add-material" | "review-material" | "create-card" | "review-cards" | "feed-pet" | "complete-quiz";
 export interface TaskClaim { taskId: DailyTaskId; day: string; coins: number; claimedAt: string; }
 export interface StudySession { id: string; title: string; sourceId: string; completedAt: string; }

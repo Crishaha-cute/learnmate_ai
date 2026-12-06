@@ -14,9 +14,10 @@ interface AiFlashcardsProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
+  onGenerated?: (deckId?: string) => void;
 }
 
-export function AiFlashcards({ open: controlledOpen, onOpenChange, hideTrigger = false }: AiFlashcardsProps) {
+export function AiFlashcards({ open: controlledOpen, onOpenChange, hideTrigger = false, onGenerated }: AiFlashcardsProps) {
   const { refreshStudyData, refreshMaterials } = useWorkspace();
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
@@ -114,7 +115,7 @@ export function AiFlashcards({ open: controlledOpen, onOpenChange, hideTrigger =
       }
 
       setStepLabel("Generating flashcards…");
-      await generateFlashcards(materialId, count);
+      const generated = await generateFlashcards(materialId, count);
       await refreshStudyData();
 
       const msg = `${count} flashcards saved.`;
@@ -123,6 +124,7 @@ export function AiFlashcards({ open: controlledOpen, onOpenChange, hideTrigger =
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       setOpen(false);
+      onGenerated?.(generated.deck_id);
     } catch (err) {
       const msg = aiError(err);
       setError(msg);
