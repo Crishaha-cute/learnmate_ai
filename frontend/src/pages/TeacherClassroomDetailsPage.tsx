@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -9,6 +9,7 @@ import {
   Copy,
   Pencil,
   RefreshCw,
+  Search,
   ShieldOff,
   Trash2,
   UserMinus,
@@ -37,6 +38,13 @@ function formatDate(iso: string | null): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "S";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function TeacherClassroomDetailsPage() {
@@ -75,6 +83,7 @@ export function TeacherClassroomDetailsPage() {
     | null
   >(null);
   const [busy, setBusy] = useState(false);
+  const [studentSearch, setStudentSearch] = useState("");
 
   const loadDetail = useCallback(async () => {
     if (!Number.isSafeInteger(classroomId) || classroomId <= 0) {
@@ -210,11 +219,20 @@ export function TeacherClassroomDetailsPage() {
     }
   };
 
+  const filteredStudents = useMemo(() => {
+    const list = detail?.students ?? [];
+    const q = studentSearch.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (s) => s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q)
+    );
+  }, [detail?.students, studentSearch]);
+
   if (loading) {
     return (
-      <div className="page">
-        <div className="h-8 w-40 rounded-lg bg-violet-50 animate-pulse mb-4" />
-        <div className="h-44 rounded-2xl bg-violet-50 animate-pulse mb-4" />
+      <div className="page max-w-[1040px]">
+        <div className="h-6 w-36 rounded-lg bg-violet-50 animate-pulse mb-3" />
+        <div className="h-36 rounded-2xl bg-violet-50 animate-pulse mb-4" />
         <div className="h-56 rounded-2xl bg-violet-50 animate-pulse" />
       </div>
     );
@@ -222,13 +240,17 @@ export function TeacherClassroomDetailsPage() {
 
   if (error && !detail) {
     return (
-      <div className="page feature-page">
-        <Link to="/teacher/classrooms" className="text-action mb-4">
-          <ArrowLeft className="w-4 h-4 mr-1" aria-hidden="true" /> Back to Classrooms
+      <div className="page max-w-[1040px]">
+        <Link
+          to="/teacher/classrooms"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-violet-700 hover:text-violet-900 mb-3 no-underline"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>Back to Classrooms</span>
         </Link>
-        <section className="study-result">
-          <p className="form-error" role="alert">{error}</p>
-        </section>
+        <div className="rounded-2xl border border-rose-200 bg-white p-5">
+          <p className="form-error m-0" role="alert">{error}</p>
+        </div>
       </div>
     );
   }
@@ -237,103 +259,134 @@ export function TeacherClassroomDetailsPage() {
   const { classroom, students, assignments } = detail;
 
   return (
-    <div className="page">
-      <Link to="/teacher/classrooms" className="text-action mb-2">
-        <ArrowLeft className="w-4 h-4 mr-1" aria-hidden="true" /> Back to Classrooms
+    <div className="page max-w-[1040px]">
+      <Link
+        to="/teacher/classrooms"
+        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-violet-700 hover:text-violet-900 mb-3 no-underline"
+      >
+        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+        <span>Back to Classrooms</span>
       </Link>
 
-      <div className="page-heading flex-wrap">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="m-0">{classroom.subject}{classroom.section ? ` · ${classroom.section}` : ""}</p>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                classroom.status === "archived"
-                  ? "bg-slate-100 text-slate-600"
-                  : "bg-emerald-100 text-emerald-700"
-              }`}
-            >
-              {classroom.status === "archived" ? "Archived" : "Active"}
-            </span>
+      {/* Unified Classroom Header */}
+      <header className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-6 shadow-sm mb-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">
+                {classroom.subject}
+                {classroom.section ? ` · ${classroom.section}` : ""}
+              </span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                  classroom.status === "archived"
+                    ? "bg-slate-100 text-slate-600"
+                    : "bg-emerald-100 text-emerald-700"
+                }`}
+              >
+                {classroom.status === "archived" ? "Archived" : "Active"}
+              </span>
+              <span className="text-xs text-slate-500">
+                {classroom.students_count} {classroom.students_count === 1 ? "student" : "students"}
+              </span>
+            </div>
+            <h1 className="m-0 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 break-words">
+              {classroom.name}
+            </h1>
+            {classroom.description && (
+              <p className="m-0 mt-2 text-sm text-slate-600 line-clamp-2 max-w-2xl">
+                {classroom.description}
+              </p>
+            )}
           </div>
-          <h1>{classroom.name}</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="secondary-button" onClick={openEdit}>
-            <Pencil aria-hidden="true" />
-            <span>Edit</span>
-          </button>
-          {classroom.status === "active" ? (
-            <button type="button" className="secondary-button" onClick={() => setConfirm({ type: "archive" })}>
-              <Archive aria-hidden="true" />
-              <span>Archive</span>
+
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              className="secondary-button min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
+              onClick={openEdit}
+            >
+              <Pencil className="w-4 h-4" aria-hidden="true" />
+              <span>Edit</span>
             </button>
-          ) : (
-            <button type="button" className="secondary-button" onClick={() => setConfirm({ type: "restore" })}>
-              <ArchiveRestore aria-hidden="true" />
-              <span>Restore</span>
+            {classroom.status === "active" ? (
+              <button
+                type="button"
+                className="secondary-button min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
+                onClick={() => setConfirm({ type: "archive" })}
+              >
+                <Archive className="w-4 h-4" aria-hidden="true" />
+                <span>Archive</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="secondary-button min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
+                onClick={() => setConfirm({ type: "restore" })}
+              >
+                <ArchiveRestore className="w-4 h-4" aria-hidden="true" />
+                <span>Restore</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="secondary-button danger-text min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 text-xs sm:text-sm"
+              onClick={() => setConfirm({ type: "delete" })}
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              <span>Delete</span>
             </button>
-          )}
-          <button type="button" className="secondary-button danger-text" onClick={() => setConfirm({ type: "delete" })}>
-            <Trash2 aria-hidden="true" />
-            <span>Delete</span>
-          </button>
+          </div>
         </div>
-      </div>
+      </header>
 
       {notice && <p className="notice" role="status">{notice}</p>}
       {error && <p className="form-error mb-3" role="alert">{error}</p>}
 
       {/* Classroom Tabs */}
-      <div className="filter-row mb-5" role="tablist" aria-label="Classroom sections">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "overview"}
-          className={activeTab === "overview" ? "active" : ""}
-          onClick={() => {
-            params.delete("tab");
-            setParams(params, { replace: true });
-          }}
-        >
-          Overview & Students
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "materials"}
-          className={activeTab === "materials" ? "active" : ""}
-          onClick={() => {
-            params.set("tab", "materials");
-            setParams(params, { replace: true });
-          }}
-        >
-          Learning Materials
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "quizzes"}
-          className={activeTab === "quizzes" ? "active" : ""}
-          onClick={() => {
-            params.set("tab", "quizzes");
-            setParams(params, { replace: true });
-          }}
-        >
-          Quizzes & Assignments
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "performance"}
-          className={activeTab === "performance" ? "active" : ""}
-          onClick={() => {
-            params.set("tab", "performance");
-            setParams(params, { replace: true });
-          }}
-        >
-          Student Performance
-        </button>
+      <div
+        className="flex items-center gap-1.5 overflow-x-auto p-1 rounded-xl bg-violet-50/90 border border-violet-100 mb-5 sm:inline-flex"
+        role="tablist"
+        aria-label="Classroom sections"
+      >
+        {([
+          { id: "overview", label: "Overview", fullLabel: "Overview & Students", count: students.length },
+          { id: "materials", label: "Materials", fullLabel: "Learning Materials", count: null },
+          { id: "quizzes", label: "Quizzes", fullLabel: "Quizzes & Assignments", count: assignments.length },
+          { id: "performance", label: "Performance", fullLabel: "Student Performance", count: null },
+        ] as const).map((t) => {
+          const isActive = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => {
+                if (t.id === "overview") params.delete("tab");
+                else params.set("tab", t.id);
+                setParams(params, { replace: true });
+              }}
+              className={`shrink-0 min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border-0 cursor-pointer whitespace-nowrap transition ${
+                isActive
+                  ? "bg-violet-600 text-white shadow-sm"
+                  : "bg-transparent text-slate-600 hover:text-violet-700 hover:bg-white/70"
+              }`}
+            >
+              <span className="sm:hidden">{t.label}</span>
+              <span className="hidden sm:inline">{t.fullLabel}</span>
+              {t.count !== null && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                    isActive ? "bg-white/20 text-white" : "bg-violet-100 text-violet-700"
+                  }`}
+                >
+                  {t.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {activeTab === "materials" ? (
@@ -343,171 +396,256 @@ export function TeacherClassroomDetailsPage() {
       ) : activeTab === "performance" ? (
         <TeacherPerformanceView fixedClassroomId={classroom.id} />
       ) : (
-        <>
+        <div className="space-y-5">
+          {/* Overview & Join Code */}
+          <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+            <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+              <div>
+                <h2 className="m-0 text-base font-bold text-slate-900">Classroom Overview</h2>
+                <p className="text-sm text-slate-700 whitespace-pre-wrap mt-2 mb-3 leading-relaxed">
+                  {classroom.description || "No description provided for this classroom."}
+                </p>
+              </div>
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                <span>Created on {formatDate(classroom.created_at)}</span>
+                <span>
+                  <strong className="text-slate-700">{classroom.students_count}</strong>{" "}
+                  {classroom.students_count === 1 ? "enrolled student" : "enrolled students"}
+                </span>
+                <span>
+                  <strong className="text-slate-700">{assignments.length}</strong>{" "}
+                  {assignments.length === 1 ? "assignment" : "assignments"}
+                </span>
+              </div>
+            </section>
 
-      {/* Overview & Join Code */}
-      <div className="grid gap-4 md:grid-cols-3 mb-6">
-        <section className="study-result mt-0 md:col-span-2">
-          <h2 className="mt-0">Classroom Overview</h2>
-          <p className="text-sm text-slate-700 whitespace-pre-wrap">
-            {classroom.description || "No description provided for this classroom."}
-          </p>
-          <p className="storage-note mb-0">
-            Created on {formatDate(classroom.created_at)} · {classroom.students_count}{" "}
-            {classroom.students_count === 1 ? "enrolled student" : "enrolled students"}
-          </p>
-        </section>
-
-        <section className="study-result mt-0" aria-label="Classroom join code">
-          <h2 className="mt-0">Join Code</h2>
-          <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-violet-50 border border-violet-100">
-            <span className="text-xl font-mono font-bold tracking-wider text-violet-900">
-              {classroom.join_code}
-            </span>
-            <button type="button" className="secondary-button" onClick={() => void handleCopy()}>
-              {copied ? <Check className="text-emerald-600" aria-hidden="true" /> : <Copy aria-hidden="true" />}
-              <span>{copied ? "Copied!" : "Copy"}</span>
-            </button>
+            <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm" aria-label="Classroom join code">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <h2 className="m-0 text-base font-bold text-slate-900">Join Code</h2>
+                <span
+                  className={`text-xs font-semibold ${
+                    classroom.join_code_enabled && classroom.status === "active"
+                      ? "text-emerald-700"
+                      : "text-rose-700"
+                  }`}
+                >
+                  {classroom.status === "archived"
+                    ? "Archived"
+                    : classroom.join_code_enabled
+                    ? "Active"
+                    : "Disabled"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-violet-50 border border-violet-100">
+                <span className="text-lg sm:text-xl font-mono font-bold tracking-wider text-violet-900 truncate">
+                  {classroom.join_code}
+                </span>
+                <button
+                  type="button"
+                  className="secondary-button min-h-[38px] shrink-0"
+                  onClick={() => void handleCopy()}
+                >
+                  {copied ? <Check className="w-4 h-4 text-emerald-600" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
+                  <span>{copied ? "Copied!" : "Copy"}</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2 mt-3">
+                <button
+                  type="button"
+                  className="secondary-button flex-1 min-h-[38px] justify-center"
+                  onClick={() => setConfirm({ type: "regenerate" })}
+                >
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Regenerate</span>
+                </button>
+                {classroom.join_code_enabled && (
+                  <button
+                    type="button"
+                    className="secondary-button danger-text flex-1 min-h-[38px] justify-center"
+                    onClick={() => setConfirm({ type: "disable" })}
+                  >
+                    <ShieldOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Disable</span>
+                  </button>
+                )}
+              </div>
+            </section>
           </div>
-          <p className="text-xs mt-2 mb-3 text-slate-600">
-            Status:{" "}
-            <strong className={classroom.join_code_enabled && classroom.status === "active" ? "text-emerald-700" : "text-rose-700"}>
-              {classroom.status === "archived"
-                ? "Inactive (Archived)"
-                : classroom.join_code_enabled
-                ? "Active · Students can join"
-                : "Disabled"}
-            </strong>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setConfirm({ type: "regenerate" })}
-            >
-              <RefreshCw aria-hidden="true" />
-              <span>Regenerate</span>
-            </button>
-            {classroom.join_code_enabled && (
-              <button
-                type="button"
-                className="secondary-button danger-text"
-                onClick={() => setConfirm({ type: "disable" })}
-              >
-                <ShieldOff aria-hidden="true" />
-                <span>Disable</span>
-              </button>
-            )}
-          </div>
-        </section>
-      </div>
 
-      {/* Enrolled Students */}
-      <section className="study-result mt-0 mb-6" aria-label="Enrolled students">
-        <div className="section-heading">
-          <h2 className="flex items-center gap-2">
-            <Users className="w-5 h-5 text-violet-600" aria-hidden="true" />
-            <span>Enrolled Students ({students.length})</span>
-          </h2>
-        </div>
+          {/* Enrolled Students */}
+          <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm" aria-label="Enrolled students">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+              <h2 className="flex items-center gap-2 m-0 text-base font-bold text-slate-900">
+                <Users className="w-5 h-5 text-violet-600" aria-hidden="true" />
+                <span>Enrolled Students ({students.length})</span>
+              </h2>
+              {students.length > 0 && (
+                <div className="relative w-full sm:w-64">
+                  <Search
+                    className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={studentSearch}
+                    onChange={(e) => setStudentSearch(e.target.value)}
+                    placeholder="Filter students…"
+                    aria-label="Filter enrolled students"
+                    className="w-full min-h-[38px] pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+              )}
+            </div>
 
-        {students.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
-                  <th className="py-2.5 pr-4 font-semibold">Student</th>
-                  <th className="py-2.5 pr-4 font-semibold">Email</th>
-                  <th className="py-2.5 pr-4 font-semibold">Enrolled</th>
-                  <th className="py-2.5 text-right font-semibold">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((student) => (
-                  <tr key={student.id} className="border-b border-slate-100 last:border-0">
-                    <td className="py-3 pr-4 font-semibold text-slate-900">{student.name}</td>
-                    <td className="py-3 pr-4 text-slate-600">{student.email}</td>
-                    <td className="py-3 pr-4 text-slate-500">{formatDate(student.enrolled_at)}</td>
-                    <td className="py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setConfirm({ type: "remove-student", student })}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 bg-transparent border border-rose-200 cursor-pointer"
+            {students.length > 0 ? (
+              filteredStudents.length > 0 ? (
+                <>
+                  {/* Mobile Member Cards */}
+                  <div className="md:hidden space-y-2.5">
+                    {filteredStudents.map((student) => (
+                      <div
+                        key={student.id}
+                        className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3"
                       >
-                        <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Remove</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="empty-state py-6">
-            <Users aria-hidden="true" />
-            <h3>No students enrolled yet</h3>
-            <p className="text-sm text-slate-500">Share the join code <strong>{classroom.join_code}</strong> with your students so they can join.</p>
-          </div>
-        )}
-      </section>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-full bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0">
+                            {getInitials(student.name)}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm text-slate-900 truncate">
+                              {student.name}
+                            </div>
+                            <div className="text-xs text-slate-500 truncate">{student.email}</div>
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              Enrolled {formatDate(student.enrolled_at)}
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setConfirm({ type: "remove-student", student })}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 bg-transparent border border-rose-200 cursor-pointer"
+                          aria-label={`Remove ${student.name}`}
+                        >
+                          <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
 
-      {/* Materials & Assignments Sections */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="study-result mt-0" aria-label="Classroom materials">
-          <div className="section-heading">
-            <h2 className="flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-violet-600" aria-hidden="true" />
-              <span>Classroom Materials</span>
-            </h2>
-            <button
-              type="button"
-              className="text-violet-700 font-semibold text-xs bg-transparent border-0 p-0 cursor-pointer"
-              onClick={() => {
-                params.set("tab", "materials");
-                setParams(params, { replace: true });
-              }}
-            >
-              Open Materials Tab
-            </button>
-          </div>
-          <p className="storage-note mb-0">
-            Upload and organize PDF, PPTX, and TXT review materials for your students.
-          </p>
-        </section>
+                  {/* Desktop Member Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
+                          <th className="py-2.5 pr-4 font-semibold">Student</th>
+                          <th className="py-2.5 pr-4 font-semibold">Email</th>
+                          <th className="py-2.5 pr-4 font-semibold">Enrolled</th>
+                          <th className="py-2.5 text-right font-semibold">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredStudents.map((student) => (
+                          <tr key={student.id} className="border-b border-slate-100 last:border-0">
+                            <td className="py-3 pr-4">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0">
+                                  {getInitials(student.name)}
+                                </div>
+                                <span className="font-semibold text-slate-900">{student.name}</span>
+                              </div>
+                            </td>
+                            <td className="py-3 pr-4 text-slate-600">{student.email}</td>
+                            <td className="py-3 pr-4 text-slate-500">{formatDate(student.enrolled_at)}</td>
+                            <td className="py-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => setConfirm({ type: "remove-student", student })}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 bg-transparent border border-rose-200 cursor-pointer"
+                              >
+                                <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Remove</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-slate-500 m-0">No students match "{studentSearch}".</p>
+              )
+            ) : (
+              <div className="py-6 text-center">
+                <Users className="w-8 h-8 text-violet-400 mx-auto mb-2" aria-hidden="true" />
+                <h3 className="text-sm font-bold text-slate-900 m-0">No students enrolled yet</h3>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1 mb-0">
+                  Share the join code <strong>{classroom.join_code}</strong> with your students so they can join.
+                </p>
+              </div>
+            )}
+          </section>
 
-        <section className="study-result mt-0" aria-label="Classroom assignments">
-          <div className="section-heading">
-            <h2 className="flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-violet-600" aria-hidden="true" />
-              <span>Assignments & Quizzes ({assignments.length})</span>
-            </h2>
-            <button
-              type="button"
-              className="text-violet-700 font-semibold text-xs bg-transparent border-0 p-0 cursor-pointer"
-              onClick={() => {
-                params.set("tab", "quizzes");
-                setParams(params, { replace: true });
-              }}
-            >
-              Open Quizzes Tab
-            </button>
+          {/* Materials & Assignments Quick Links */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm" aria-label="Classroom materials">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h2 className="flex items-center gap-2 m-0 text-base font-bold text-slate-900">
+                  <BookOpen className="w-4 h-4 text-violet-600" aria-hidden="true" />
+                  <span>Classroom Materials</span>
+                </h2>
+                <button
+                  type="button"
+                  className="text-violet-700 hover:text-violet-900 font-semibold text-xs bg-transparent border-0 p-0 cursor-pointer"
+                  onClick={() => {
+                    params.set("tab", "materials");
+                    setParams(params, { replace: true });
+                  }}
+                >
+                  Open Materials
+                </button>
+              </div>
+              <p className="text-sm text-slate-500 m-0">
+                Upload and organize PDF, PPTX, DOCX, and TXT review materials for your students.
+              </p>
+            </section>
+
+            <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm" aria-label="Classroom assignments">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h2 className="flex items-center gap-2 m-0 text-base font-bold text-slate-900">
+                  <ClipboardList className="w-4 h-4 text-violet-600" aria-hidden="true" />
+                  <span>Assignments & Quizzes ({assignments.length})</span>
+                </h2>
+                <button
+                  type="button"
+                  className="text-violet-700 hover:text-violet-900 font-semibold text-xs bg-transparent border-0 p-0 cursor-pointer"
+                  onClick={() => {
+                    params.set("tab", "quizzes");
+                    setParams(params, { replace: true });
+                  }}
+                >
+                  Open Quizzes
+                </button>
+              </div>
+              {assignments.length > 0 ? (
+                <ul className="list-none m-0 p-0 divide-y divide-slate-100">
+                  {assignments.map((a) => (
+                    <li key={a.id} className="py-2 first:pt-0 last:pb-0">
+                      <strong className="block text-sm font-semibold text-slate-900 truncate">{a.title}</strong>
+                      <time className="block text-xs text-slate-500 mt-0.5">
+                        {a.status}{a.due_at ? ` · Due ${formatDate(a.due_at)}` : ""}
+                      </time>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-slate-500 m-0">No assignments created for this classroom yet.</p>
+              )}
+            </section>
           </div>
-          {assignments.length > 0 ? (
-            <ul className="activity-list">
-              {assignments.map((a) => (
-                <li key={a.id}>
-                  <strong className="text-sm">{a.title}</strong>
-                  <time>{a.status}{a.due_at ? ` · Due ${formatDate(a.due_at)}` : ""}</time>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="storage-note mb-0">No assignments created for this classroom yet.</p>
-          )}
-        </section>
-      </div>
-        </>
+        </div>
       )}
 
       {/* Edit Modal */}

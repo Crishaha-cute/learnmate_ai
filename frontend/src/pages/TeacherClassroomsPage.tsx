@@ -11,6 +11,7 @@ import {
   Search,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Modal } from "../components/Modal";
@@ -190,44 +191,81 @@ export function TeacherClassroomsPage() {
   };
 
   return (
-    <div className="page">
-      <div className="page-heading">
-        <div>
-          <p>Teacher Portal</p>
-          <h1>Classrooms</h1>
+    <div className="page max-w-[1040px]">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700 m-0">
+            Teacher Portal
+          </p>
+          <h1 className="m-0 mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            Classrooms
+          </h1>
+          <p className="text-sm text-slate-500 mt-1 mb-0">
+            Create classes, share join codes, upload materials, and track student progress.
+          </p>
         </div>
-        <button type="button" className="primary-button compact" onClick={openCreate}>
-          <FolderPlus aria-hidden="true" />
+        <button
+          type="button"
+          className="primary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 shrink-0"
+          onClick={openCreate}
+        >
+          <FolderPlus className="w-4 h-4" aria-hidden="true" />
           <span>Create Classroom</span>
         </button>
-      </div>
+      </header>
 
       {notice && <p className="notice" role="status">{notice}</p>}
       {error && <p className="form-error mb-3" role="alert">{error}</p>}
 
       {/* Search & Status Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-        <div className="search-wrap mb-0 flex-1 max-w-md">
-          <Search aria-hidden="true" />
+        <div className="relative flex-1 min-w-0 sm:max-w-md">
+          <Search
+            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, subject, section, or code…"
             aria-label="Search classrooms"
+            className="w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
           />
-        </div>
-        <div className="filter-row pb-0" role="group" aria-label="Filter classrooms by status">
-          {(["active", "archived", "all"] as StatusFilter[]).map((status) => (
+          {search && (
             <button
-              key={status}
               type="button"
-              className={statusFilter === status ? "active" : ""}
-              onClick={() => setStatusFilter(status)}
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-400 hover:text-slate-700 bg-transparent border-0 cursor-pointer"
             >
-              {status === "active" ? "Active" : status === "archived" ? "Archived" : "All"}
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
-          ))}
+          )}
+        </div>
+
+        <div
+          className="grid grid-cols-3 sm:inline-flex gap-1 p-1 rounded-xl bg-violet-50/90 border border-violet-100 shrink-0"
+          role="group"
+          aria-label="Filter classrooms by status"
+        >
+          {(["active", "archived", "all"] as StatusFilter[]).map((status) => {
+            const isActive = statusFilter === status;
+            return (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold border-0 cursor-pointer transition ${
+                  isActive
+                    ? "bg-violet-600 text-white shadow-sm"
+                    : "bg-transparent text-slate-600 hover:text-violet-700 hover:bg-white/70"
+                }`}
+              >
+                {status === "active" ? "Active" : status === "archived" ? "Archived" : "All"}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -243,19 +281,21 @@ export function TeacherClassroomsPage() {
           {classrooms.map((classroom) => (
             <article
               key={classroom.id}
-              className="p-5 rounded-2xl border border-violet-100 bg-white shadow-sm flex flex-col justify-between gap-4"
+              className="p-5 rounded-2xl border border-violet-100 bg-white shadow-sm hover:border-violet-200 transition flex flex-col justify-between gap-4"
             >
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="m-0 text-lg font-bold text-slate-900 truncate">{classroom.name}</h2>
-                    <p className="m-0 mt-1 text-sm text-violet-700 font-medium">
+                    <span className="inline-block text-xs font-semibold text-violet-700 truncate max-w-full">
                       {classroom.subject}
                       {classroom.section ? ` · ${classroom.section}` : ""}
-                    </p>
+                    </span>
+                    <h2 className="m-0 mt-0.5 text-base font-bold text-slate-900 truncate">
+                      {classroom.name}
+                    </h2>
                   </div>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
                       classroom.status === "archived"
                         ? "bg-slate-100 text-slate-600"
                         : "bg-emerald-100 text-emerald-700"
@@ -266,23 +306,29 @@ export function TeacherClassroomsPage() {
                 </div>
 
                 {classroom.description && (
-                  <p className="m-0 mt-2 text-xs text-slate-500 line-clamp-2">{classroom.description}</p>
+                  <p className="m-0 mt-2 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    {classroom.description}
+                  </p>
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 text-xs font-mono font-semibold">
-                    Code: {classroom.join_code}
+                <div className="mt-3 flex items-center justify-between gap-2 p-2 rounded-xl bg-violet-50/70 border border-violet-100">
+                  <div className="min-w-0 text-xs font-mono font-bold text-violet-900 truncate">
+                    {classroom.join_code}
                     {!classroom.join_code_enabled && (
-                      <span className="text-rose-600 font-sans">(Disabled)</span>
+                      <span className="ml-1.5 text-rose-600 font-sans font-semibold">(Disabled)</span>
                     )}
-                  </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => void handleCopyCode(classroom)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-violet-200 bg-white text-xs font-semibold text-violet-700 cursor-pointer hover:bg-violet-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-violet-200 bg-white text-xs font-semibold text-violet-700 cursor-pointer hover:bg-violet-50 shrink-0"
                     aria-label={`Copy join code for ${classroom.name}`}
                   >
-                    {copiedId === classroom.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === classroom.id ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
                     <span>{copiedId === classroom.id ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
@@ -291,22 +337,25 @@ export function TeacherClassroomsPage() {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
                   <Users className="w-4 h-4 text-violet-600" aria-hidden="true" />
-                  {classroom.students_count} {classroom.students_count === 1 ? "student" : "students"}
+                  <span>
+                    {classroom.students_count} {classroom.students_count === 1 ? "student" : "students"}
+                  </span>
                 </span>
 
                 <div className="flex items-center gap-1">
                   <Link
                     to={`/teacher/classrooms/${classroom.id}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-violet-700 hover:bg-violet-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-violet-700 bg-violet-50/60 hover:bg-violet-100 no-underline"
                   >
                     <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>View</span>
+                    <span>Open</span>
                   </Link>
                   <button
                     type="button"
                     onClick={() => openEdit(classroom)}
-                    className="p-1.5 rounded-lg text-slate-500 hover:text-violet-700 hover:bg-violet-50 bg-transparent border-0 cursor-pointer"
+                    className="p-2 rounded-lg text-slate-500 hover:text-violet-700 hover:bg-violet-50 bg-transparent border-0 cursor-pointer"
                     aria-label={`Edit ${classroom.name}`}
+                    title="Edit"
                   >
                     <Pencil className="w-4 h-4" />
                   </button>
@@ -314,8 +363,9 @@ export function TeacherClassroomsPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmAction({ type: "archive", classroom })}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-amber-700 hover:bg-amber-50 bg-transparent border-0 cursor-pointer"
+                      className="p-2 rounded-lg text-slate-500 hover:text-amber-700 hover:bg-amber-50 bg-transparent border-0 cursor-pointer"
                       aria-label={`Archive ${classroom.name}`}
+                      title="Archive"
                     >
                       <Archive className="w-4 h-4" />
                     </button>
@@ -323,8 +373,9 @@ export function TeacherClassroomsPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmAction({ type: "restore", classroom })}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 bg-transparent border-0 cursor-pointer"
+                      className="p-2 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 bg-transparent border-0 cursor-pointer"
                       aria-label={`Restore ${classroom.name}`}
+                      title="Restore"
                     >
                       <ArchiveRestore className="w-4 h-4" />
                     </button>
@@ -332,8 +383,9 @@ export function TeacherClassroomsPage() {
                   <button
                     type="button"
                     onClick={() => setConfirmAction({ type: "delete", classroom })}
-                    className="p-1.5 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer"
+                    className="p-2 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer"
                     aria-label={`Delete ${classroom.name}`}
+                    title="Delete"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -343,10 +395,10 @@ export function TeacherClassroomsPage() {
           ))}
         </div>
       ) : (
-        <section className="study-result empty-state">
-          <GraduationCap aria-hidden="true" />
-          <h2>No classrooms found</h2>
-          <p className="text-sm text-slate-500 mb-4">
+        <div className="rounded-2xl border border-violet-100 bg-white p-8 sm:p-10 text-center shadow-sm">
+          <GraduationCap className="w-10 h-10 text-violet-500 mx-auto mb-3" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-slate-900 m-0">No classrooms found</h2>
+          <p className="text-sm text-slate-500 max-w-md mx-auto mt-1.5 mb-5">
             {search
               ? "Try a different search term or clear your status filter."
               : statusFilter === "archived"
@@ -354,12 +406,16 @@ export function TeacherClassroomsPage() {
               : "Create your first classroom to get a unique join code for your students."}
           </p>
           {statusFilter !== "archived" && !search && (
-            <button type="button" className="primary-button compact" onClick={openCreate}>
-              <FolderPlus aria-hidden="true" />
+            <button
+              type="button"
+              className="primary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2"
+              onClick={openCreate}
+            >
+              <FolderPlus className="w-4 h-4" aria-hidden="true" />
               <span>Create Classroom</span>
             </button>
           )}
-        </section>
+        </div>
       )}
 
       {/* Create / Edit Classroom Modal */}

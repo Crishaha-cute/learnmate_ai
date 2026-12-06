@@ -276,22 +276,22 @@ export function ClassroomMaterialsSection({
   };
 
   return (
-    <section className="study-result mt-0" aria-label="Classroom learning materials">
-      <div className="section-heading flex-wrap gap-2">
-        <h2 className="flex items-center gap-2 m-0">
-          <BookOpen className="w-5 h-5 text-violet-600" aria-hidden="true" />
+    <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm" aria-label="Classroom learning materials">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h2 className="flex items-center gap-2 m-0 text-base font-bold text-slate-900">
+          <BookOpen className="w-5 h-5 text-violet-600 shrink-0" aria-hidden="true" />
           <span>Learning Materials ({materials.length})</span>
         </h2>
         {canManage && (
           <button
             type="button"
-            className="primary-button compact"
+            className="primary-button w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2"
             onClick={() => {
               setShowUpload((prev) => !prev);
               setUploadError("");
             }}
           >
-            <FileUp aria-hidden="true" />
+            <FileUp className="w-4 h-4" aria-hidden="true" />
             <span>{showUpload ? "Close Upload" : "Upload Material"}</span>
           </button>
         )}
@@ -373,34 +373,49 @@ export function ClassroomMaterialsSection({
       )}
 
       {/* Search & Format Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 my-4">
-        <div className="search-wrap mb-0 flex-1 max-w-sm">
-          <Search aria-hidden="true" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 my-4">
+        <div className="relative flex-1 min-w-0 sm:max-w-sm">
+          <Search
+            className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search materials..."
+            placeholder="Search materials…"
             aria-label="Search learning materials"
+            className="w-full min-h-[40px] pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-500"
           />
         </div>
-        <div className="filter-row pb-0" role="group" aria-label="Filter by file type">
+        <div
+          className="flex items-center gap-1 overflow-x-auto p-1 rounded-xl bg-violet-50/90 border border-violet-100 shrink-0"
+          role="group"
+          aria-label="Filter by file type"
+        >
           {([
             { value: "", label: "All" },
             { value: "pdf", label: "PDF" },
             { value: "pptx", label: "PPTX" },
             { value: "docx", label: "DOCX" },
             { value: "txt", label: "TXT" },
-          ] as { value: ClassroomMaterialFileType | ""; label: string }[]).map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className={typeFilter === item.value ? "active" : ""}
-              onClick={() => setTypeFilter(item.value)}
-            >
-              {item.label}
-            </button>
-          ))}
+          ] as { value: ClassroomMaterialFileType | ""; label: string }[]).map((item) => {
+            const isActive = typeFilter === item.value;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => setTypeFilter(item.value)}
+                className={`shrink-0 min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold border-0 cursor-pointer transition ${
+                  isActive
+                    ? "bg-violet-600 text-white shadow-sm"
+                    : "bg-transparent text-slate-600 hover:text-violet-700 hover:bg-white/70"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -440,11 +455,11 @@ export function ClassroomMaterialsSection({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                   <button
                     type="button"
                     onClick={() => void openDetail(material)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-violet-700 hover:bg-violet-50 bg-transparent border border-violet-200 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[38px] rounded-lg text-xs font-semibold text-violet-700 hover:bg-violet-50 bg-transparent border border-violet-200 cursor-pointer flex-1 sm:flex-initial"
                   >
                     <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Details</span>
@@ -453,7 +468,7 @@ export function ClassroomMaterialsSection({
                     type="button"
                     disabled={downloadingId === material.id}
                     onClick={() => void handleDownload(material)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 bg-transparent border border-slate-200 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[38px] rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 bg-transparent border border-slate-200 cursor-pointer flex-1 sm:flex-initial"
                   >
                     <Download className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{downloadingId === material.id ? "..." : "Download"}</span>
@@ -464,7 +479,7 @@ export function ClassroomMaterialsSection({
                         type="button"
                         onClick={() => openEdit(material)}
                         aria-label={`Edit ${material.title}`}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-violet-700 hover:bg-violet-50 bg-transparent border-0 cursor-pointer"
+                        className="p-2 min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-violet-700 hover:bg-violet-50 bg-transparent border-0 cursor-pointer"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
@@ -472,7 +487,7 @@ export function ClassroomMaterialsSection({
                         type="button"
                         onClick={() => setDeleting(material)}
                         aria-label={`Delete ${material.title}`}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer"
+                        className="p-2 min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

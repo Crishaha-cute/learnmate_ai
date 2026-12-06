@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { GraduationCap, Plus } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import { ArrowRight, GraduationCap, Plus, Search, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Modal } from "../components/Modal";
 import { useStudentClassrooms } from "../hooks/useStudentClassrooms";
@@ -22,6 +22,19 @@ export function StudentClassroomsPage() {
   const [joining, setJoining] = useState(false);
   const [modalError, setModalError] = useState("");
   const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+
+  const filteredClassrooms = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return classrooms;
+    return classrooms.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.subject ?? "").toLowerCase().includes(q) ||
+        (c.section ?? "").toLowerCase().includes(q) ||
+        c.teacher_name.toLowerCase().includes(q)
+    );
+  }, [classrooms, search]);
 
   const openModal = () => {
     setJoinCode("");
@@ -74,59 +87,128 @@ export function StudentClassroomsPage() {
   };
 
   return (
-    <div className="page feature-page">
-      <div className="page-heading">
-        <div>
-          <p>Learning</p>
-          <h1>My Classrooms</h1>
+    <div className="page max-w-[1040px]">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700 m-0">
+            Learning
+          </p>
+          <h1 className="m-0 mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            My Classrooms
+          </h1>
+          <p className="text-sm text-slate-500 mt-1 mb-0">
+            Access your joined classes, study materials, quizzes, and rankings.
+          </p>
         </div>
-        <button type="button" className="primary-button compact" onClick={openModal}>
-          <Plus aria-hidden="true" />
+        <button
+          type="button"
+          className="primary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 shrink-0"
+          onClick={openModal}
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
           <span>Join Classroom</span>
         </button>
-      </div>
+      </header>
 
       {notice && <p className="notice" role="status">{notice}</p>}
       {error && <p className="form-error mb-3" role="alert">{error}</p>}
 
-      {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2" aria-hidden="true">
-          <div className="h-32 rounded-2xl bg-violet-50 animate-pulse" />
-          <div className="h-32 rounded-2xl bg-violet-50 animate-pulse" />
+      {classrooms.length > 0 && (
+        <div className="relative mb-5">
+          <Search
+            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search classrooms by name, subject, or teacher…"
+            aria-label="Search classrooms"
+            className="w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+          />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-400 hover:text-slate-700 bg-transparent border-0 cursor-pointer"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
-      ) : classrooms.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {classrooms.map((c) => (
+      )}
+
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+          <div className="h-40 rounded-2xl bg-violet-50 animate-pulse border border-violet-100" />
+          <div className="h-40 rounded-2xl bg-violet-50 animate-pulse border border-violet-100" />
+          <div className="h-40 rounded-2xl bg-violet-50 animate-pulse border border-violet-100 hidden lg:block" />
+        </div>
+      ) : filteredClassrooms.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredClassrooms.map((c) => (
             <Link
               key={c.id}
               to={`/student/classrooms/${c.id}`}
-              className="p-5 rounded-2xl border border-violet-100 bg-white shadow-sm hover:border-violet-300 transition flex flex-col justify-between gap-3"
+              className="group p-5 rounded-2xl border border-violet-100 bg-white shadow-sm hover:border-violet-300 hover:shadow-md transition flex flex-col justify-between gap-4 no-underline"
             >
-              <div>
-                <h2 className="m-0 text-base font-bold text-slate-900">{c.name}</h2>
-                <p className="m-0 mt-1 text-xs text-violet-700 font-medium">
-                  {[c.subject, c.section].filter(Boolean).join(" · ") || "Classroom"}
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-xs font-semibold truncate max-w-[200px]">
+                    {[c.subject, c.section].filter(Boolean).join(" · ") || "Classroom"}
+                  </span>
+                  <ArrowRight
+                    className="w-4 h-4 text-slate-300 group-hover:text-violet-600 group-hover:translate-x-0.5 transition shrink-0"
+                    aria-hidden="true"
+                  />
+                </div>
+                <h2 className="m-0 text-base font-bold text-slate-900 line-clamp-1 group-hover:text-violet-800 transition">
+                  {c.name}
+                </h2>
+                <p className="m-0 mt-1.5 text-xs text-slate-500 truncate">
+                  Teacher: <strong className="text-slate-700 font-semibold">{c.teacher_name}</strong>
                 </p>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Teacher: <strong className="text-slate-700">{c.teacher_name}</strong></span>
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span>Joined {formatDate(c.enrolled_at)}</span>
+                <span className="font-semibold text-violet-700">Open class</span>
               </div>
             </Link>
           ))}
         </div>
-      ) : (
-        <section className="study-result empty-state">
-          <GraduationCap aria-hidden="true" />
-          <h2>No classrooms yet</h2>
-          <p className="text-sm text-slate-500 mb-4">
-            Enter a classroom join code from your teacher to access shared materials and assigned quizzes.
+      ) : classrooms.length > 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <Search className="w-8 h-8 text-slate-400 mx-auto mb-2" aria-hidden="true" />
+          <h2 className="text-base font-bold text-slate-900 m-0">No matching classrooms</h2>
+          <p className="text-sm text-slate-500 mt-1 mb-4">
+            Try a different classroom name, subject, or teacher.
           </p>
-          <button type="button" className="primary-button compact" onClick={openModal}>
-            <Plus aria-hidden="true" />
+          <button
+            type="button"
+            className="secondary-button min-h-[42px]"
+            onClick={() => setSearch("")}
+          >
+            Clear search
+          </button>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-violet-100 bg-white p-8 sm:p-10 text-center shadow-sm">
+          <GraduationCap className="w-10 h-10 text-violet-500 mx-auto mb-3" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-slate-900 m-0">No classrooms yet</h2>
+          <p className="text-sm text-slate-500 max-w-md mx-auto mt-1.5 mb-5">
+            Enter a classroom join code from your teacher to access shared materials, assigned quizzes, and leaderboards.
+          </p>
+          <button
+            type="button"
+            className="primary-button w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2"
+            onClick={openModal}
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Join Classroom</span>
           </button>
-        </section>
+        </div>
       )}
 
       {modalOpen && (

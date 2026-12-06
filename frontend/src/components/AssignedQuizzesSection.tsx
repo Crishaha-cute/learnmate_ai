@@ -79,15 +79,15 @@ export function AssignedQuizzesSection({ classroomId }: { classroomId?: number }
 
   if (loading) {
     return (
-      <section className="study-result mt-4" aria-label="Assigned Quizzes">
-        <h2 className="mt-0">Assigned Quizzes</h2>
-        <div className="h-20 rounded-xl bg-violet-50 animate-pulse" />
+      <section className={classroomId ? "rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm" : "study-result mt-4"} aria-label="Assigned Quizzes">
+        <h2 className="mt-0 text-base font-bold text-slate-900">Assigned Quizzes</h2>
+        <div className="h-20 rounded-xl bg-violet-50 animate-pulse mt-3" />
       </section>
     );
   }
 
   return (
-    <section className="study-result mt-4" aria-label="Assigned Quizzes">
+    <section className={classroomId ? "rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm" : "study-result mt-4"} aria-label="Assigned Quizzes">
       <div className="section-heading">
         <h2 className="flex items-center gap-2 m-0">
           <ClipboardList className="w-5 h-5 text-violet-600" aria-hidden="true" />
