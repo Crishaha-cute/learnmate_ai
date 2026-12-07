@@ -124,7 +124,7 @@ export function TeacherQuizzesPage() {
           value={classroomFilter}
           onChange={(e) => setClassroomFilter(e.target.value ? Number(e.target.value) : "")}
           aria-label="Filter by classroom"
-          className="min-h-[42px] px-3 rounded-xl border border-violet-200 bg-white text-sm"
+          className="w-full sm:w-auto max-w-full min-w-0 min-h-[42px] px-3 rounded-xl border border-violet-200 bg-white text-sm"
         >
           <option value="">All Classrooms</option>
           {classrooms.map((c) => (
@@ -152,15 +152,15 @@ export function TeacherQuizzesPage() {
           <div className="h-24 rounded-2xl bg-violet-50 animate-pulse" />
         </div>
       ) : quizzes.length > 0 ? (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {quizzes.map((q) => (
             <article
               key={q.id}
-              className="p-5 rounded-2xl border border-violet-100 bg-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
+              className="min-w-0 p-4 sm:p-5 rounded-2xl border border-violet-100 bg-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="m-0 text-base font-bold text-slate-900">{q.title}</h2>
+                  <h2 className="m-0 text-base font-bold text-slate-900 break-words">{q.title}</h2>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                       q.status === "active"
@@ -173,7 +173,7 @@ export function TeacherQuizzesPage() {
                     {q.status === "active" ? "Published" : q.status === "draft" ? "Draft" : "Closed"}
                   </span>
                 </div>
-                <p className="m-0 text-xs text-violet-700 font-medium">
+                <p className="m-0 text-xs text-violet-700 font-medium break-words">
                   {q.classroom_name} · Source: {q.material_title}
                 </p>
                 <p className="m-0 text-xs text-slate-500">
@@ -182,7 +182,7 @@ export function TeacherQuizzesPage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <Link to={`/teacher/quizzes/${q.id}`} className="secondary-button min-h-[38px] px-3 text-xs">
                   <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Details & Results</span>

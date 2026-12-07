@@ -353,7 +353,61 @@ export function LeaderboardList({
         <span className="text-xs font-medium text-slate-500">{total.toLocaleString()} learners</span>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="md:hidden divide-y divide-slate-100">
+        {rankings.map((entry) => (
+          <div
+            key={entry.user_id}
+            className={`p-3.5 space-y-2 ${entry.is_current_user ? "bg-violet-50/70" : ""}`}
+          >
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-sm font-bold text-slate-900 tabular-nums shrink-0">
+                  #{entry.rank}
+                </span>
+                <div
+                  className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                    entry.is_current_user ? "bg-violet-600 text-white" : "bg-violet-100 text-violet-800"
+                  }`}
+                >
+                  {getInitials(entry.display_name)}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-sm font-semibold text-slate-900 break-words">
+                      {entry.display_name}
+                    </span>
+                    {entry.is_current_user && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-violet-600 text-white text-[10px] font-bold shrink-0">
+                        You
+                      </span>
+                    )}
+                  </div>
+                  {entry.pet && (
+                    <span className="block text-xs text-slate-500 break-words">
+                      {petEmoji(entry.pet.species)} {entry.pet.name}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <span className="text-sm font-bold text-violet-700 tabular-nums shrink-0">
+                {entry.total_xp.toLocaleString()} XP
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">
+                <Star className="w-3 h-3 text-violet-600" aria-hidden="true" />
+                Lv. {entry.level}
+              </span>
+              <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
+                <Flame className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+                {entry.current_streak} day{entry.current_streak === 1 ? "" : "s"}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">

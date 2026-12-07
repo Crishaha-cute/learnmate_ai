@@ -49,7 +49,8 @@
   width: 96px;
   height: 128px;
   align-self: center;
-  overflow: visible;
+  overflow: hidden;
+  border-radius: 16px;
 }
 .dashboard-page .pet-card-art > .animated-dragon,
 .dashboard-page .pet-card-art .pet-art { width: 100%; height: 100%; }

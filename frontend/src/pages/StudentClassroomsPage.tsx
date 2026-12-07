@@ -138,22 +138,22 @@ export function StudentClassroomsPage() {
       )}
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
           <div className="h-40 rounded-2xl bg-violet-50 animate-pulse border border-violet-100" />
           <div className="h-40 rounded-2xl bg-violet-50 animate-pulse border border-violet-100" />
           <div className="h-40 rounded-2xl bg-violet-50 animate-pulse border border-violet-100 hidden lg:block" />
         </div>
       ) : filteredClassrooms.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredClassrooms.map((c) => (
             <Link
               key={c.id}
               to={`/student/classrooms/${c.id}`}
-              className="group p-5 rounded-2xl border border-violet-100 bg-white shadow-sm hover:border-violet-300 hover:shadow-md transition flex flex-col justify-between gap-4 no-underline"
+              className="group min-w-0 p-4 sm:p-5 rounded-2xl border border-violet-100 bg-white shadow-sm hover:border-violet-300 hover:shadow-md transition flex flex-col justify-between gap-4 no-underline"
             >
               <div className="min-w-0">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-xs font-semibold truncate max-w-[200px]">
+                <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-xs font-semibold truncate max-w-full">
                     {[c.subject, c.section].filter(Boolean).join(" · ") || "Classroom"}
                   </span>
                   <ArrowRight
@@ -161,7 +161,7 @@ export function StudentClassroomsPage() {
                     aria-hidden="true"
                   />
                 </div>
-                <h2 className="m-0 text-base font-bold text-slate-900 line-clamp-1 group-hover:text-violet-800 transition">
+                <h2 className="m-0 text-base font-bold text-slate-900 break-words line-clamp-2 group-hover:text-violet-800 transition">
                   {c.name}
                 </h2>
                 <p className="m-0 mt-1.5 text-xs text-slate-500 truncate">

@@ -271,26 +271,26 @@ export function TeacherClassroomsPage() {
 
       {/* Classroom List */}
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-48 rounded-2xl bg-violet-50 animate-pulse border border-violet-100" />
           ))}
         </div>
       ) : classrooms.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {classrooms.map((classroom) => (
             <article
               key={classroom.id}
-              className="p-5 rounded-2xl border border-violet-100 bg-white shadow-sm hover:border-violet-200 transition flex flex-col justify-between gap-4"
+              className="min-w-0 p-4 sm:p-5 rounded-2xl border border-violet-100 bg-white shadow-sm hover:border-violet-200 transition flex flex-col justify-between gap-4"
             >
               <div className="min-w-0">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="inline-block text-xs font-semibold text-violet-700 truncate max-w-full">
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <span className="inline-block text-xs font-semibold text-violet-700 break-words max-w-full">
                       {classroom.subject}
                       {classroom.section ? ` · ${classroom.section}` : ""}
                     </span>
-                    <h2 className="m-0 mt-0.5 text-base font-bold text-slate-900 truncate">
+                    <h2 className="m-0 mt-0.5 text-base font-bold text-slate-900 break-words">
                       {classroom.name}
                     </h2>
                   </div>

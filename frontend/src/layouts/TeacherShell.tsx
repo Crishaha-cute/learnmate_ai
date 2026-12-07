@@ -92,11 +92,11 @@ export function TeacherShell() {
       <nav className="bottom-nav" style={{ gridTemplateColumns: "repeat(5, 1fr)" }} aria-label="Teacher mobile navigation">
         <NavLink to="/teacher/dashboard">
           <LayoutDashboard aria-hidden="true" />
-          <span>Dashboard</span>
+          <span>Home</span>
         </NavLink>
         <NavLink to="/teacher/classrooms">
           <GraduationCap aria-hidden="true" />
-          <span>Classrooms</span>
+          <span>Classes</span>
         </NavLink>
         <NavLink to="/teacher/performance">
           <BarChart3 aria-hidden="true" />

@@ -104,40 +104,71 @@ export function TeacherMaterialPerformancePage() {
         <section className="study-result mt-0 lg:col-span-2" aria-label="Student attempts">
           <h2 className="mt-0">Student Quiz Attempts ({attempts.length})</h2>
           {attempts.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
-                    <th className="py-2 pr-4 font-semibold">Student</th>
-                    <th className="py-2 pr-4 font-semibold">Difficulty</th>
-                    <th className="py-2 pr-4 font-semibold">Score</th>
-                    <th className="py-2 pr-4 font-semibold">Status</th>
-                    <th className="py-2 font-semibold">Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {attempts.map((a) => (
-                    <tr key={a.session_id} className="border-b border-slate-100 last:border-0">
-                      <td className="py-3 pr-4">
-                        <Link to={`/teacher/performance/students/${a.student_id}`} className="font-semibold text-violet-700 hover:underline">
-                          {a.student_name}
-                        </Link>
-                      </td>
-                      <td className="py-3 pr-4 capitalize text-slate-600">{a.difficulty}</td>
-                      <td className="py-3 pr-4 font-semibold text-slate-900">
+            <>
+              <div className="md:hidden space-y-2.5">
+                {attempts.map((a) => (
+                  <div key={a.session_id} className="p-3 rounded-xl border border-violet-100 bg-violet-50/30 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <Link
+                        to={`/teacher/performance/students/${a.student_id}`}
+                        className="font-semibold text-sm text-violet-700 hover:underline break-words min-w-0"
+                      >
+                        {a.student_name}
+                      </Link>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
+                          a.completed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {a.completed ? "Completed" : "In Progress"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                      <span className="capitalize">{a.difficulty}</span>
+                      <span className="font-semibold text-slate-900">
                         {a.completed && a.total ? `${a.score}/${a.total} (${a.percentage}%)` : "—"}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${a.completed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
-                          {a.completed ? "Completed" : "In Progress"}
-                        </span>
-                      </td>
-                      <td className="py-3 text-xs text-slate-500">{formatDate(a.attempted_at)}</td>
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">{formatDate(a.attempted_at)}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
+                      <th className="py-2 pr-4 font-semibold">Student</th>
+                      <th className="py-2 pr-4 font-semibold">Difficulty</th>
+                      <th className="py-2 pr-4 font-semibold">Score</th>
+                      <th className="py-2 pr-4 font-semibold">Status</th>
+                      <th className="py-2 font-semibold">Date</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {attempts.map((a) => (
+                      <tr key={a.session_id} className="border-b border-slate-100 last:border-0">
+                        <td className="py-3 pr-4">
+                          <Link to={`/teacher/performance/students/${a.student_id}`} className="font-semibold text-violet-700 hover:underline">
+                            {a.student_name}
+                          </Link>
+                        </td>
+                        <td className="py-3 pr-4 capitalize text-slate-600">{a.difficulty}</td>
+                        <td className="py-3 pr-4 font-semibold text-slate-900">
+                          {a.completed && a.total ? `${a.score}/${a.total} (${a.percentage}%)` : "—"}
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${a.completed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
+                            {a.completed ? "Completed" : "In Progress"}
+                          </span>
+                        </td>
+                        <td className="py-3 text-xs text-slate-500">{formatDate(a.attempted_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           ) : (
             <p className="storage-note mb-0">No students have generated quizzes from this material yet.</p>
           )}

@@ -26,6 +26,9 @@ button.heatmap-cell:hover { transform: scale(1.18); }
 button.heatmap-cell:focus-visible { position: relative; z-index: 2; outline: 2px solid #39245a; outline-offset: 2px; }
 .heatmap-empty { display: block; background: transparent !important; }
 .heatmap-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: 13px; }
+.heatmap-pager { display: inline-flex; gap: 6px; }
+.heatmap-pager button { min-height: 32px; padding: 0 10px; border: 1px solid #dfd6e8; border-radius: 8px; background: #fff; color: #513577; font-size: .7rem; font-weight: 600; cursor: pointer; }
+.heatmap-pager button:disabled { opacity: .45; cursor: not-allowed; }
 .heatmap-legend { display: flex; align-items: center; gap: 4px; }
 .heatmap-legend > span { padding-inline: 3px; color: #776d83; font-size: .63rem; }
 .heatmap-legend .heatmap-cell { --heat-cell: 11px; --heat-gap: 3px; }

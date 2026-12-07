@@ -11,7 +11,24 @@ export function StudyActivityHeatmap() {
   const [selected, setSelected] = useState("");
   const [tooltip, setTooltip] = useState<Tooltip | null>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
-  const weeks = useMemo(() => calendar ? buildHeatmapWeeks(calendar.start_date, calendar.end_date, calendar.days) : [], [calendar]);
+  const [isMobileHeatmap, setIsMobileHeatmap] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 599px)").matches);
+  const [windowOffset, setWindowOffset] = useState(0);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 599px)");
+    const onChange = () => setIsMobileHeatmap(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  const allWeeks = useMemo(() => calendar ? buildHeatmapWeeks(calendar.start_date, calendar.end_date, calendar.days) : [], [calendar]);
+  const mobilePageSize = 15;
+  const maxOffset = Math.max(0, allWeeks.length - mobilePageSize);
+  const clampedOffset = Math.min(windowOffset, maxOffset);
+  const weeks = useMemo(() => {
+    if (!isMobileHeatmap || allWeeks.length <= mobilePageSize) return allWeeks;
+    const end = allWeeks.length - clampedOffset;
+    const start = Math.max(0, end - mobilePageSize);
+    return allWeeks.slice(start, end);
+  }, [allWeeks, clampedOffset, isMobileHeatmap]);
   const cells = useMemo(() => weeks.flatMap(week => week.cells).filter(cell => cell !== null), [weeks]);
   const selectedKey = cells.some(cell => cell.key === selected) ? selected : calendar?.end_date ?? "";
   const selectedCell = cells.find(cell => cell.key === selectedKey) ?? null;
@@ -55,7 +72,16 @@ export function StudyActivityHeatmap() {
           </div>
         </div>
       </div>
-      <div className="heatmap-footer"><div className="heatmap-legend" aria-label={`Activity intensity: ${calendar.intensity_thresholds.join(", ")} minimum activities`}><span>Less</span>{calendar.intensity_thresholds.map((minimum, level) => <i className={`heatmap-cell heatmap-level-${level}`} key={minimum} aria-hidden="true" />)}<span>More</span></div>{calendar.total_active_days === 0 && <span className="heatmap-empty-note">Complete a review to begin.</span>}</div>
+      <div className="heatmap-footer">
+        <div className="heatmap-legend" aria-label={`Activity intensity: ${calendar.intensity_thresholds.join(", ")} minimum activities`}><span>Less</span>{calendar.intensity_thresholds.map((minimum, level) => <i className={`heatmap-cell heatmap-level-${level}`} key={minimum} aria-hidden="true" />)}<span>More</span></div>
+        {isMobileHeatmap && allWeeks.length > mobilePageSize && (
+          <div className="heatmap-pager" aria-label="Calendar weeks navigation">
+            <button type="button" disabled={clampedOffset >= maxOffset} onClick={() => setWindowOffset(o => Math.min(maxOffset, o + mobilePageSize))}>Older</button>
+            <button type="button" disabled={clampedOffset <= 0} onClick={() => setWindowOffset(o => Math.max(0, o - mobilePageSize))}>Newer</button>
+          </div>
+        )}
+        {calendar.total_active_days === 0 && <span className="heatmap-empty-note">Complete a review to begin.</span>}
+      </div>
       <div className="heatmap-day-detail" aria-live="polite"><strong>{calendarDateLabel(selectedKey)}</strong><span>{activitySummary(selectedCell)}</span></div>
       {tooltip && hoveredCell && createPortal(<div id="study-activity-tooltip" className={`heatmap-tooltip${tooltip.below ? " is-below" : ""}`} role="tooltip" style={{ left: tooltip.x, top: tooltip.y }}><strong>{calendarDateLabel(hoveredCell.key)}</strong><span>{activitySummary(hoveredCell)}</span></div>, document.body)}
     </>}

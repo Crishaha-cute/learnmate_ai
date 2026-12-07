@@ -290,32 +290,53 @@ export function TeacherQuizDetailPage() {
         <section className="study-result mt-0" aria-label="Student results">
           <h2 className="mt-0">Student Submissions ({student_results.length})</h2>
           {student_results.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
-                    <th className="py-2 pr-3 font-semibold">Student</th>
-                    <th className="py-2 pr-3 font-semibold">Score</th>
-                    <th className="py-2 font-semibold">Submitted</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {student_results.map((r) => (
-                    <tr key={r.session_id} className="border-b border-slate-100 last:border-0">
-                      <td className="py-2.5 pr-3">
-                        <Link to={`/teacher/performance/students/${r.student_id}`} className="font-semibold text-violet-700 hover:underline">
-                          {r.student_name}
-                        </Link>
-                      </td>
-                      <td className="py-2.5 pr-3 font-semibold">
+            <>
+              <div className="md:hidden space-y-2.5">
+                {student_results.map((r) => (
+                  <div key={r.session_id} className="p-3 rounded-xl border border-violet-100 bg-violet-50/30 space-y-1">
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <Link
+                        to={`/teacher/performance/students/${r.student_id}`}
+                        className="font-semibold text-sm text-violet-700 hover:underline break-words min-w-0"
+                      >
+                        {r.student_name}
+                      </Link>
+                      <span className="text-xs font-semibold text-slate-900 shrink-0">
                         {r.completed && r.total ? `${r.score}/${r.total} (${r.percentage}%)` : "In progress"}
-                      </td>
-                      <td className="py-2.5 text-xs text-slate-500">{formatDate(r.submitted_at)}</td>
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">{formatDate(r.submitted_at)}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-violet-100 text-slate-500 text-xs uppercase">
+                      <th className="py-2 pr-3 font-semibold">Student</th>
+                      <th className="py-2 pr-3 font-semibold">Score</th>
+                      <th className="py-2 font-semibold">Submitted</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {student_results.map((r) => (
+                      <tr key={r.session_id} className="border-b border-slate-100 last:border-0">
+                        <td className="py-2.5 pr-3">
+                          <Link to={`/teacher/performance/students/${r.student_id}`} className="font-semibold text-violet-700 hover:underline">
+                            {r.student_name}
+                          </Link>
+                        </td>
+                        <td className="py-2.5 pr-3 font-semibold">
+                          {r.completed && r.total ? `${r.score}/${r.total} (${r.percentage}%)` : "In progress"}
+                        </td>
+                        <td className="py-2.5 text-xs text-slate-500">{formatDate(r.submitted_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           ) : (
             <p className="storage-note mb-0">No student submissions yet.</p>
           )}
