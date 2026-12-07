@@ -1,18 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
-  Award,
   Bell,
-  BookOpen,
   CheckCircle2,
   ChevronRight,
-  Flame,
-  Layers,
   Pencil,
   Settings,
   ShieldCheck,
   X,
-  Zap,
 } from "lucide-react";
 import { AnimatedPet } from "../components/AnimatedPet";
 import { Modal } from "../components/Modal";
@@ -32,7 +27,7 @@ function getInitials(name: string): string {
 export function ProfilePage() {
   const { user, updateName } = useAuth();
   const { profile, pet, namePet } = useDemo();
-  const { workspace, calendar, rewards, update } = useWorkspace();
+  const { workspace, update } = useWorkspace();
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -261,62 +256,6 @@ export function ProfilePage() {
             </div>
           </div>
         )}
-      </section>
-
-      {/* Account Statistics & Learning Activity */}
-      <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm">
-        <div className="flex items-center justify-between gap-2 mb-3.5">
-          <h2 className="m-0 text-base font-bold text-slate-900 flex items-center gap-2">
-            <Award className="w-4 h-4 text-violet-600" aria-hidden="true" />
-            <span>Learning Overview</span>
-          </h2>
-          <Link
-            to="/progress"
-            className="text-xs font-semibold text-violet-700 hover:text-violet-900 inline-flex items-center gap-0.5 no-underline"
-          >
-            <span>Full progress</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-          <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <Zap className="w-3.5 h-3.5 text-violet-600 shrink-0" aria-hidden="true" />
-              <span>Learning XP</span>
-            </div>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
-              {rewards?.total_xp ?? "—"}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <Flame className="w-3.5 h-3.5 text-rose-500 shrink-0" aria-hidden="true" />
-              <span>Streak</span>
-            </div>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
-              {calendar ? `${calendar.current_streak}d` : "—"}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <BookOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
-              <span>Materials</span>
-            </div>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
-              {workspace.materials.length}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <Layers className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
-              <span>Flashcards</span>
-            </div>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
-              {workspace.cards.length}
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* Quick Links & Controls */}
