@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Bell,
   CheckCircle2,
-  Download,
   LogOut,
   Pencil,
   ShieldCheck,
@@ -16,11 +15,9 @@ import { EmailVerificationNotice } from "./RecoveryPages";
 import { useAuth } from "../hooks/useAuth";
 import { useDemo } from "../hooks/useDemo";
 import { useWorkspace } from "../hooks/useWorkspace";
-import { emptyWorkspace, legacyMaterials } from "../services/workspace";
-import { getMaterial, listMaterials } from "../services/library";
+import { emptyWorkspace } from "../services/workspace";
 import { dailyTaskDefinitions } from "../services/dailyTasks";
 import { toast } from "../services/toast";
-import type { StudyMaterial } from "../types/library";
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -107,50 +104,6 @@ export function ProfilePage() {
       toast.error(msg);
     } finally {
       setSigningOut(false);
-    }
-  };
-
-  const exportData = async () => {
-    if (busy) return;
-    setBusy(true);
-    setSettingsStatus(null);
-    try {
-      const materials: StudyMaterial[] = [];
-      let page = 1;
-      let lastPage = 1;
-      do {
-        const response = await listMaterials({ page });
-        lastPage = response.meta.last_page;
-        const details = await Promise.all(response.data.map((item) => getMaterial(item.id)));
-        materials.push(...details.map((item) => item.data));
-        page++;
-      } while (page <= lastPage);
-
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        profile,
-        workspace: { ...workspace, materials: [] },
-        materials,
-        legacyMaterials: legacyMaterials(profile.email),
-      };
-      const url = URL.createObjectURL(
-        new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "learnmate-study-data.json";
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-      const msg = "Study data exported. Uploaded document files can be downloaded separately.";
-      setSettingsStatus({ type: "ok", text: msg });
-      toast.success("Study data exported.");
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Could not export your study data.";
-      setSettingsStatus({ type: "err", text: msg });
-      toast.error(msg);
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -395,24 +348,6 @@ export function ProfilePage() {
         <p className="m-0 text-xs sm:text-sm text-slate-600 leading-relaxed">
           Your account, pet, library, flashcards, learning reviews, coins, and cosmetics are saved privately on the server. AI tools send only the selected document or lesson text to Gemini when requested.
         </p>
-
-        <div className="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="text-sm font-semibold text-slate-900">Export study data</div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              Download your profile, materials metadata, and flashcards as JSON.
-            </div>
-          </div>
-          <button
-            type="button"
-            className="secondary-button w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 shrink-0"
-            disabled={busy}
-            onClick={() => void exportData()}
-          >
-            <Download className="w-4 h-4" aria-hidden="true" />
-            <span>{busy ? "Exporting…" : "Export JSON"}</span>
-          </button>
-        </div>
 
         <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
