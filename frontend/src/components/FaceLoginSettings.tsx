@@ -277,25 +277,25 @@ export function FaceLoginSettings() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-nowrap items-center gap-2">
         <button
           type="button"
-          className="primary-button compact !min-h-[42px] inline-flex items-center gap-2"
+          className="primary-button compact !min-h-[42px] !px-3 sm:!px-4 text-xs sm:text-sm flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
           disabled={loading || challengeLoading}
           onClick={openConsentModal}
         >
           {registered ? (
-            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+            <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
           ) : (
-            <ScanFace className="w-4 h-4" aria-hidden="true" />
+            <ScanFace className="w-4 h-4 shrink-0" aria-hidden="true" />
           )}
-          <span>{registered ? "Update Face Registration" : "Register My Face"}</span>
+          <span>{registered ? "Update Face" : "Register My Face"}</span>
         </button>
 
         {registered && (
           <button
             type="button"
-            className="secondary-button danger-text compact !min-h-[42px] inline-flex items-center gap-2"
+            className="secondary-button danger-text compact !min-h-[42px] !px-3 sm:!px-4 text-xs sm:text-sm flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             disabled={loading || removeBusy}
             onClick={() => {
               setReauthValue("");
@@ -303,8 +303,8 @@ export function FaceLoginSettings() {
               setRemoveOpen(true);
             }}
           >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
-            <span>Remove Registered Face</span>
+            <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Remove Face</span>
           </button>
         )}
       </div>
