@@ -76,7 +76,7 @@ class FaceAuthController extends Controller
             'embedding.*' => ['required', 'numeric', 'between:-2,2'],
             'liveness' => ['required', 'array'],
             'liveness.passed' => ['required', 'boolean'],
-            'liveness.completed_steps' => ['required', 'array', 'min:1'],
+            'liveness.completed_steps' => ['present', 'array'],
             'liveness.completed_steps.*' => ['required', 'string', Rule::in(['turn_left', 'turn_right'])],
         ]);
 
@@ -183,7 +183,7 @@ class FaceAuthController extends Controller
         }
 
         $token = Str::random(48);
-        $steps = $this->generateLivenessSteps();
+        $steps = [];
         $ttl = 180;
 
         Cache::put(
@@ -223,7 +223,7 @@ class FaceAuthController extends Controller
             'embedding.*' => ['required', 'numeric', 'between:-2,2'],
             'liveness' => ['required', 'array'],
             'liveness.passed' => ['required', 'boolean'],
-            'liveness.completed_steps' => ['required', 'array', 'min:1'],
+            'liveness.completed_steps' => ['present', 'array'],
             'liveness.completed_steps.*' => ['required', 'string', Rule::in(['turn_left', 'turn_right'])],
         ]);
 

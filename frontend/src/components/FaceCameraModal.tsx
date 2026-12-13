@@ -40,15 +40,26 @@ export function FaceCameraModal({
   const [guidance, setGuidance] = useState("Starting camera and facial recognition models…");
   const [qualityOk, setQualityOk] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const [frontalReady, setFrontalReady] = useState(false);
   const [cameraError, setCameraError] = useState("");
+
+  const hasSteps = livenessSteps.length > 0;
+  const totalUnits = hasSteps ? livenessSteps.length + 1 : 1;
+  const completedUnits = phase === "capturing"
+    ? totalUnits
+    : hasSteps
+      ? stepIndex + (frontalReady ? 0.5 : 0)
+      : qualityOk
+        ? 0.5
+        : 0;
+  const progressPercent = Math.min(100, Math.round((completedUnits / totalUnits) * 100));
 
   useEffect(() => {
     let active = true;
     let rafTimer: number | null = null;
     let currentStepIdx = 0;
-    let awaitingFrontalCapture = false;
-    let lastPositions: Array<{ x: number; y: number }> | null = null;
-    let motionAccum = 0;
+    let awaitingFrontalCapture = livenessSteps.length === 0;
+    let frontalFrames = 0;
 
     const stopStream = () => {
       if (rafTimer !== null) window.clearTimeout(rafTimer);
@@ -83,7 +94,11 @@ export function FaceCameraModal({
           await videoRef.current.play();
         }
         setPhase("ready");
-        setGuidance("Center your face inside the oval guide.");
+        setGuidance(
+          livenessSteps.length > 0
+            ? livenessPromptText(livenessSteps[0])
+            : "Look straight at the camera inside the oval.",
+        );
 
         const probeCanvas = document.createElement("canvas");
         probeCanvasRef.current = probeCanvas;
@@ -101,12 +116,14 @@ export function FaceCameraModal({
 
             if (detections.length === 0) {
               setQualityOk(false);
+              frontalFrames = 0;
               setGuidance("No face detected. Look directly at the camera.");
               rafTimer = window.setTimeout(() => void tick(), 220);
               return;
             }
             if (detections.length > 1) {
               setQualityOk(false);
+              frontalFrames = 0;
               setGuidance("Multiple faces detected. Ensure only you are in frame.");
               rafTimer = window.setTimeout(() => void tick(), 250);
               return;
@@ -116,6 +133,7 @@ export function FaceCameraModal({
             const quality = checkLightingAndQuality(video, probeCanvas, det.detection.box);
             if (!quality.ok) {
               setQualityOk(false);
+              frontalFrames = 0;
               setGuidance(quality.message);
               rafTimer = window.setTimeout(() => void tick(), 220);
               return;
@@ -123,23 +141,14 @@ export function FaceCameraModal({
 
             setQualityOk(true);
             const positions = det.landmarks.positions;
-
-            if (lastPositions) {
-              const noseDelta = Math.hypot(
-                positions[30].x - lastPositions[30].x,
-                positions[30].y - lastPositions[30].y,
-              );
-              motionAccum += noseDelta;
-            }
-            lastPositions = positions.map((p) => ({ x: p.x, y: p.y }));
+            const yaw = computeHeadYawRatio(positions);
 
             if (!awaitingFrontalCapture && currentStepIdx < livenessSteps.length) {
               const activeStep = livenessSteps[currentStepIdx];
-              setGuidance(`Liveness check ${currentStepIdx + 1}/${livenessSteps.length}: ${livenessPromptText(activeStep)}`);
+              setGuidance(livenessPromptText(activeStep));
 
-              const yaw = computeHeadYawRatio(positions);
               const turnedEnough =
-                activeStep === "turn_left" ? yaw > 0.60 : yaw < 0.40;
+                activeStep === "turn_left" ? yaw >= 0.57 : yaw <= 0.43;
               if (turnedEnough) {
                 currentStepIdx += 1;
                 setStepIndex(currentStepIdx);
@@ -147,38 +156,43 @@ export function FaceCameraModal({
 
               if (currentStepIdx >= livenessSteps.length) {
                 awaitingFrontalCapture = true;
-                setGuidance("Liveness verified! Look straight ahead to capture…");
+                setFrontalReady(true);
+                setGuidance("Great! Now look straight ahead to finish…");
               }
 
-              rafTimer = window.setTimeout(() => void tick(), 160);
+              rafTimer = window.setTimeout(() => void tick(), 150);
               return;
             }
 
-            // Capture frontal embedding once yaw is centered and subtle live motion occurred
-            const yaw = computeHeadYawRatio(positions);
-            if (yaw >= 0.4 && yaw <= 0.6 && motionAccum >= 1.5) {
-              completedRef.current = true;
-              setPhase("capturing");
-              setGuidance("Liveness passed! Verifying facial signature…");
-              stopStream();
-              await onComplete({
-                embedding: Array.from(det.descriptor),
-                liveness: {
-                  passed: true,
-                  completed_steps: livenessSteps,
-                },
-              });
-              return;
+            // Frontal capture check (works for both login and post-turn registration capture)
+            if (yaw >= 0.41 && yaw <= 0.59) {
+              frontalFrames += 1;
+              if (frontalFrames >= 2) {
+                completedRef.current = true;
+                setPhase("capturing");
+                setGuidance("Capturing facial signature…");
+                stopStream();
+                await onComplete({
+                  embedding: Array.from(det.descriptor),
+                  liveness: {
+                    passed: true,
+                    completed_steps: livenessSteps,
+                  },
+                });
+                return;
+              }
+            } else {
+              frontalFrames = 0;
             }
 
-            setGuidance("Look straight at the camera to complete capture…");
-            rafTimer = window.setTimeout(() => void tick(), 180);
+            setGuidance("Look straight at the camera…");
+            rafTimer = window.setTimeout(() => void tick(), 160);
           } catch {
             rafTimer = window.setTimeout(() => void tick(), 260);
           }
         };
 
-        rafTimer = window.setTimeout(() => void tick(), 250);
+        rafTimer = window.setTimeout(() => void tick(), 220);
       } catch (err) {
         if (!active) return;
         setPhase("error");
@@ -196,8 +210,60 @@ export function FaceCameraModal({
 
   return (
     <Modal title={title} animated onClose={() => { if (!submitting) onCancel(); }}>
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         <p className="m-0 text-xs sm:text-sm text-slate-600">{subtitle}</p>
+
+        {/* Top Progress Bar & Step Prompt (for registration with liveness steps) */}
+        {hasSteps && (
+          <div className="rounded-xl border border-violet-200 bg-violet-50/70 p-3 space-y-2" role="status" aria-live="polite">
+            <div className="flex items-center justify-between gap-2 text-xs font-bold text-violet-950">
+              <span>
+                {phase === "capturing"
+                  ? "Registration complete!"
+                  : stepIndex < livenessSteps.length
+                    ? `Step ${stepIndex + 1} of ${livenessSteps.length}: ${livenessPromptText(livenessSteps[stepIndex])}`
+                    : "Final step: Look straight ahead"}
+              </span>
+              <span className="tabular-nums text-violet-700">{progressPercent}%</span>
+            </div>
+
+            <div
+              className="w-full h-2.5 rounded-full bg-violet-200/80 overflow-hidden"
+              role="progressbar"
+              aria-valuenow={progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Face registration progress"
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 transition-all duration-300 ease-out"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {livenessSteps.map((step, idx) => {
+                const done = idx < stepIndex;
+                const current = idx === stepIndex && phase === "ready";
+                return (
+                  <span
+                    key={`${step}-${idx}`}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                      done
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : current
+                          ? "bg-white text-violet-800 border-violet-300 shadow-2xs"
+                          : "bg-white/60 text-slate-500 border-slate-200"
+                    }`}
+                  >
+                    {done && <CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
+                    <span>{step === "turn_left" ? "Turn Left" : "Turn Right"}</span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Camera Viewport */}
         <div className="relative mx-auto w-full max-w-[360px] aspect-[4/3] rounded-2xl overflow-hidden bg-slate-950 border border-violet-200 shadow-inner">
@@ -212,7 +278,7 @@ export function FaceCameraModal({
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
             <div
               className={`w-[54%] h-[76%] rounded-[50%] border-2 transition-colors duration-200 ${
-                phase === "capturing" || stepIndex >= livenessSteps.length
+                phase === "capturing" || (hasSteps && stepIndex >= livenessSteps.length)
                   ? "border-emerald-400 shadow-[0_0_0_9999px_rgba(15,23,42,0.42)]"
                   : qualityOk
                     ? "border-violet-400 shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]"
@@ -234,7 +300,7 @@ export function FaceCameraModal({
             <div className="absolute inset-0 bg-slate-950/75 text-white grid place-items-center p-4 text-center">
               <div className="flex flex-col items-center gap-2">
                 <ScanFace className="w-8 h-8 animate-pulse text-emerald-400" aria-hidden="true" />
-                <span className="text-xs font-semibold">Processing encrypted facial signature…</span>
+                <span className="text-xs font-semibold">Verifying encrypted facial signature…</span>
               </div>
             </div>
           )}
@@ -249,32 +315,9 @@ export function FaceCameraModal({
           )}
         </div>
 
-        {/* Liveness step progress pills */}
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {livenessSteps.map((step, idx) => {
-            const done = idx < stepIndex;
-            const current = idx === stepIndex && phase === "ready";
-            return (
-              <span
-                key={`${step}-${idx}`}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                  done
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : current
-                      ? "bg-violet-50 text-violet-700 border-violet-300"
-                      : "bg-slate-50 text-slate-500 border-slate-200"
-                }`}
-              >
-                {done && <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}
-                <span>{livenessPromptText(step)}</span>
-              </span>
-            );
-          })}
-        </div>
-
-        {/* Live guidance */}
+        {/* Live guidance / error */}
         <div
-          className={`rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-medium text-center ${
+          className={`rounded-xl border px-3 py-2 text-xs sm:text-sm font-medium text-center ${
             serverError || cameraError
               ? "border-rose-200 bg-rose-50 text-rose-800"
               : qualityOk
