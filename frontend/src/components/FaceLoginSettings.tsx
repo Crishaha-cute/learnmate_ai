@@ -343,10 +343,10 @@ export function FaceLoginSettings() {
               </span>
             </label>
 
-            <div className="dialog-actions">
+            <div className="flex flex-nowrap items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
-                className="secondary-button"
+                className="secondary-button compact flex-1 sm:flex-initial whitespace-nowrap"
                 disabled={challengeLoading}
                 onClick={() => setConsentOpen(false)}
               >
@@ -354,12 +354,12 @@ export function FaceLoginSettings() {
               </button>
               <button
                 type="button"
-                className="primary-button"
+                className="primary-button compact flex-1 sm:flex-initial whitespace-nowrap inline-flex items-center justify-center gap-1.5"
                 disabled={!consentChecked || challengeLoading}
                 onClick={() => void startCameraRegistration()}
               >
-                <ScanFace className="w-4 h-4" aria-hidden="true" />
-                <span>{challengeLoading ? "Preparing camera…" : "Continue to Camera"}</span>
+                <ScanFace className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{challengeLoading ? "Preparing…" : "Continue to Camera"}</span>
               </button>
             </div>
           </div>
@@ -414,16 +414,20 @@ export function FaceLoginSettings() {
               </p>
             )}
 
-            <div className="dialog-actions">
+            <div className="flex flex-nowrap items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
-                className="secondary-button"
+                className="secondary-button compact flex-1 sm:flex-initial whitespace-nowrap"
                 disabled={removeBusy}
                 onClick={() => setRemoveOpen(false)}
               >
                 Cancel
               </button>
-              <button type="submit" className="primary-button" disabled={removeBusy}>
+              <button
+                type="submit"
+                className="primary-button compact flex-1 sm:flex-initial whitespace-nowrap"
+                disabled={removeBusy}
+              >
                 <span>{removeBusy ? "Removing…" : "Remove Facial Data"}</span>
               </button>
             </div>
