@@ -55,6 +55,9 @@ function translateWebAuthnError(err: unknown, mode: "register" | "login"): strin
         return "This browser or device does not support Face Login biometric authentication.";
       case "SecurityError":
         return "Face Login requires a secure HTTPS connection (or localhost) to verify your device.";
+      case "NotReadableError":
+      case "UnknownError":
+        return "Could not access your device's Face Login / Credential Manager. Make sure Windows Hello or biometric unlock is enabled on this device and try again.";
       case "AbortError":
         return "Face Login verification was interrupted. Please try again.";
       default:
@@ -123,7 +126,27 @@ export async function registerPasskey(
   try {
     credential = await navigator.credentials.create({ publicKey: creationOptions });
   } catch (err) {
-    throw new Error(translateWebAuthnError(err, "register"), { cause: err });
+    if (
+      err instanceof DOMException &&
+      (err.name === "NotReadableError" || err.name === "UnknownError") &&
+      creationOptions.authenticatorSelection?.authenticatorAttachment
+    ) {
+      // Retry without forcing platform attachment if the OS credential manager rejects the strict filter.
+      const fallbackOptions: PublicKeyCredentialCreationOptions = {
+        ...creationOptions,
+        authenticatorSelection: {
+          ...creationOptions.authenticatorSelection,
+          authenticatorAttachment: undefined,
+        },
+      };
+      try {
+        credential = await navigator.credentials.create({ publicKey: fallbackOptions });
+      } catch (retryErr) {
+        throw new Error(translateWebAuthnError(retryErr, "register"), { cause: retryErr });
+      }
+    } else {
+      throw new Error(translateWebAuthnError(err, "register"), { cause: err });
+    }
   }
 
   if (!(credential instanceof PublicKeyCredential)) {

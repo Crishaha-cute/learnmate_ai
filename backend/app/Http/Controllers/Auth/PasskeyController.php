@@ -58,11 +58,15 @@ class PasskeyController extends Controller
             $user->email,
             $user->name,
             60,
-            true,
-            true,
+            'preferred',
+            'preferred',
             false,
             $excludeIds
         );
+
+        // Clean non-standard extension hints and use 'none' attestation for broad OS credential manager compatibility.
+        $args->publicKey->attestation = 'none';
+        unset($args->publicKey->extensions);
 
         $challengeToken = Str::random(48);
         $challengeBin = $webAuthn->getChallenge()->getBinaryString();
@@ -133,7 +137,7 @@ class PasskeyController extends Controller
                 $clientDataJSON,
                 $attestationObject,
                 $challengeBin,
-                true,
+                false,
                 true,
                 false,
                 false
@@ -206,7 +210,8 @@ class PasskeyController extends Controller
         }
 
         $webAuthn = $this->makeWebAuthn($request);
-        $args = $webAuthn->getGetArgs($allowIds, 60, false, false, false, false, true, true);
+        $args = $webAuthn->getGetArgs($allowIds, 60, false, false, false, false, true, 'preferred');
+        unset($args->publicKey->extensions);
 
         $challengeToken = Str::random(48);
         $challengeBin = $webAuthn->getChallenge()->getBinaryString();
@@ -294,7 +299,7 @@ class PasskeyController extends Controller
                 $passkey->public_key,
                 $challengeBin,
                 $passkey->sign_count > 0 ? $passkey->sign_count : null,
-                true,
+                false,
                 true
             );
         } catch (WebAuthnException) {
