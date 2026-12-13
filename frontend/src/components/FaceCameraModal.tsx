@@ -3,7 +3,6 @@ import { AlertCircle, Camera, CheckCircle2, Loader2, ScanFace } from "lucide-rea
 import { Modal } from "./Modal";
 import {
   checkLightingAndQuality,
-  computeEyeAspectRatio,
   computeHeadYawRatio,
   detectSingleFaceWithDescriptor,
   isCameraSupported,
@@ -46,8 +45,6 @@ export function FaceCameraModal({
   useEffect(() => {
     let active = true;
     let rafTimer: number | null = null;
-    let baselineEar: number | null = null;
-    let sawBlinkDip = false;
     let currentStepIdx = 0;
     let awaitingFrontalCapture = false;
     let lastPositions: Array<{ x: number; y: number }> | null = null;
@@ -140,30 +137,12 @@ export function FaceCameraModal({
               const activeStep = livenessSteps[currentStepIdx];
               setGuidance(`Liveness check ${currentStepIdx + 1}/${livenessSteps.length}: ${livenessPromptText(activeStep)}`);
 
-              if (activeStep === "blink") {
-                const ear = computeEyeAspectRatio(positions);
-                if (baselineEar === null) {
-                  baselineEar = ear;
-                } else {
-                  if (ear > baselineEar) baselineEar = baselineEar * 0.8 + ear * 0.2;
-                  if (ear < Math.min(0.22, baselineEar * 0.8)) {
-                    sawBlinkDip = true;
-                  } else if (sawBlinkDip && ear >= baselineEar * 0.88) {
-                    sawBlinkDip = false;
-                    baselineEar = null;
-                    currentStepIdx += 1;
-                    setStepIndex(currentStepIdx);
-                  }
-                }
-              } else if (activeStep === "turn_left" || activeStep === "turn_right") {
-                const yaw = computeHeadYawRatio(positions);
-                // Mirrored front camera: turning physically left/right shifts yaw away from center
-                const turnedEnough =
-                  activeStep === "turn_left" ? yaw > 0.62 || yaw < 0.38 : yaw < 0.38 || yaw > 0.62;
-                if (turnedEnough) {
-                  currentStepIdx += 1;
-                  setStepIndex(currentStepIdx);
-                }
+              const yaw = computeHeadYawRatio(positions);
+              const turnedEnough =
+                activeStep === "turn_left" ? yaw > 0.60 : yaw < 0.40;
+              if (turnedEnough) {
+                currentStepIdx += 1;
+                setStepIndex(currentStepIdx);
               }
 
               if (currentStepIdx >= livenessSteps.length) {

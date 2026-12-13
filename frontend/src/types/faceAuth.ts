@@ -1,4 +1,4 @@
-export type LivenessStep = "blink" | "turn_left" | "turn_right";
+export type LivenessStep = "turn_left" | "turn_right";
 
 export interface FaceAuthStatus {
   registered: boolean;

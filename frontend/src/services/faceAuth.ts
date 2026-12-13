@@ -52,27 +52,6 @@ export function translateCameraError(err: unknown): string {
   return "Could not access the camera.";
 }
 
-function distance(a: { x: number; y: number }, b: { x: number; y: number }): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-export function computeEyeAspectRatio(positions: faceapi.Point[]): number {
-  // Left eye: 36..41, Right eye: 42..47
-  const eyeEar = (idx: number[]) => {
-    const p1 = positions[idx[0]];
-    const p2 = positions[idx[1]];
-    const p3 = positions[idx[2]];
-    const p4 = positions[idx[3]];
-    const p5 = positions[idx[4]];
-    const p6 = positions[idx[5]];
-    const v1 = distance(p2, p6);
-    const v2 = distance(p3, p5);
-    const h = distance(p1, p4);
-    return h > 0 ? (v1 + v2) / (2 * h) : 0.3;
-  };
-  return (eyeEar([36, 37, 38, 39, 40, 41]) + eyeEar([42, 43, 44, 45, 46, 47])) / 2;
-}
-
 export function computeHeadYawRatio(positions: faceapi.Point[]): number {
   // Nose tip (30) relative to left jaw (0) and right jaw (16)
   const leftJaw = positions[0].x;
@@ -151,8 +130,6 @@ export async function detectSingleFaceWithDescriptor(video: HTMLVideoElement) {
 
 export function livenessPromptText(step: LivenessStep): string {
   switch (step) {
-    case "blink":
-      return "Please blink your eyes once";
     case "turn_left":
       return "Slightly turn your head to the left";
     case "turn_right":

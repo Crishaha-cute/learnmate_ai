@@ -219,7 +219,7 @@ export function FaceLoginSettings() {
               </span>
             </div>
             <p className="m-0 mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Sign in with your camera using encrypted facial embeddings and live blink/head-turn liveness verification. Raw facial photographs are never stored.
+              Sign in with your camera using encrypted facial embeddings and live head-turn liveness verification. Raw facial photographs are never stored.
             </p>
           </div>
         </div>

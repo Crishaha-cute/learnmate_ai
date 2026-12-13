@@ -77,7 +77,7 @@ class FaceAuthController extends Controller
             'liveness' => ['required', 'array'],
             'liveness.passed' => ['required', 'boolean'],
             'liveness.completed_steps' => ['required', 'array', 'min:1'],
-            'liveness.completed_steps.*' => ['required', 'string', Rule::in(['blink', 'turn_left', 'turn_right'])],
+            'liveness.completed_steps.*' => ['required', 'string', Rule::in(['turn_left', 'turn_right'])],
         ]);
 
         $user = $request->user();
@@ -224,7 +224,7 @@ class FaceAuthController extends Controller
             'liveness' => ['required', 'array'],
             'liveness.passed' => ['required', 'boolean'],
             'liveness.completed_steps' => ['required', 'array', 'min:1'],
-            'liveness.completed_steps.*' => ['required', 'string', Rule::in(['blink', 'turn_left', 'turn_right'])],
+            'liveness.completed_steps.*' => ['required', 'string', Rule::in(['turn_left', 'turn_right'])],
         ]);
 
         $emailHash = hash('sha256', $data['email']);
@@ -323,10 +323,9 @@ class FaceAuthController extends Controller
 
     private function generateLivenessSteps(): array
     {
-        $turns = ['turn_left', 'turn_right'];
-        $second = $turns[random_int(0, 1)];
-
-        return ['blink', $second];
+        return random_int(0, 1) === 0
+            ? ['turn_left', 'turn_right']
+            : ['turn_right', 'turn_left'];
     }
 
     private function normalizeEmbedding(array $values): ?array
