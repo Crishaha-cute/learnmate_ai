@@ -2,11 +2,14 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, LockKeyhole, Mail, ScanFac
 import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatedDragon } from "../components/mascot/AnimatedDragon";
+import { FaceCameraModal } from "../components/FaceCameraModal";
 import { useAuth } from "../hooks/useAuth";
 import { PetStatus } from "../components/PetStatus";
 import { AuthStatus } from "../components/AuthStatus";
 import { ApiError, apiUrl } from "../services/api";
+import { getFaceLoginChallenge, isCameraSupported, verifyFaceLogin } from "../services/faceAuth";
 import { useDemo } from "../hooks/useDemo";
+import type { FaceLivenessProof, LivenessStep } from "../types/faceAuth";
 
 interface AuthValues {
   fullName: string;
@@ -29,7 +32,7 @@ const oauthErrorMessages: Record<string, string> = {
 export function AuthPage({ mode, portal = "student" }: { mode: "login" | "register"; portal?: "student" | "teacher" }) {
   const isRegister = mode === "register";
   const isTeacherPortal = portal === "teacher";
-  const { user, register, login, loginWithPasskey, isAuthenticated, isLoading, error: authError } = useAuth();
+  const { user, register, login, setAuthenticatedUser, isAuthenticated, isLoading, error: authError } = useAuth();
   const { profile, isPetLoading, petLoadError } = useDemo();
   const submitting = useRef(false);
   const [requestError, setRequestError] = useState("");
@@ -40,7 +43,13 @@ export function AuthPage({ mode, portal = "student" }: { mode: "login" | "regist
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [faceLoading, setFaceLoading] = useState(false);
+  const [faceChallenge, setFaceChallenge] = useState<{
+    token: string;
+    email: string;
+    steps: LivenessStep[];
+  } | null>(null);
+  const [faceServerError, setFaceServerError] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [values, setValues] = useState<AuthValues>({ fullName: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<AuthErrors>({});
@@ -106,32 +115,78 @@ export function AuthPage({ mode, portal = "student" }: { mode: "login" | "regist
   const oauthError = params.get("oauth_error") ?? "";
   const displayedError = requestError || authError || (oauthError ? oauthErrorMessages[oauthError] ?? oauthErrorMessages.failed : "");
   const continueWithGoogle = () => {
-    if (loading || googleLoading || passkeyLoading) return;
+    if (loading || googleLoading || faceLoading) return;
     setGoogleLoading(true);
     setRequestError("");
     const query = isTeacherPortal ? "?role=teacher" : "";
     window.location.assign(`${apiUrl}/auth/google/redirect${query}`);
   };
 
-  const continueWithPasskey = async () => {
-    if (loading || googleLoading || passkeyLoading) return;
-    setPasskeyLoading(true);
+  const startFaceLogin = async () => {
+    if (loading || googleLoading || faceLoading) return;
+    const email = values.email.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setErrors((current) => ({ ...current, email: "Enter your registered email address first." }));
+      setRequestError("Enter your registered email address before starting Face Recognition Login.");
+      return;
+    }
+    if (!isCameraSupported()) {
+      setRequestError("Camera access is unavailable in this browser or requires HTTPS.");
+      return;
+    }
+
+    setFaceLoading(true);
     setRequestError("");
+    setFaceServerError("");
     try {
-      const signedIn = await loginWithPasskey({
-        ...(values.email.trim() ? { email: values.email.trim() } : {}),
-        ...(isTeacherPortal ? { role: "teacher" as const } : {}),
+      const res = await getFaceLoginChallenge(email, isTeacherPortal ? "teacher" : undefined);
+      setFaceChallenge({
+        token: res.data.challenge_token,
+        email,
+        steps: res.data.liveness_steps,
       });
-      navigate(signedIn.role === "teacher" ? "/teacher/dashboard" : returnTo, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         const firstField = Object.values(err.errors).flat()[0];
         setRequestError(firstField || err.message);
       } else {
-        setRequestError(err instanceof Error ? err.message : "Could not sign in with Face Login.");
+        setRequestError(err instanceof Error ? err.message : "Could not start Face Recognition Login.");
       }
     } finally {
-      setPasskeyLoading(false);
+      setFaceLoading(false);
+    }
+  };
+
+  const handleFaceLoginCaptured = async (result: {
+    embedding: number[];
+    liveness: FaceLivenessProof;
+  }) => {
+    if (!faceChallenge) return;
+    setFaceLoading(true);
+    setFaceServerError("");
+    try {
+      const res = await verifyFaceLogin({
+        challenge_token: faceChallenge.token,
+        email: faceChallenge.email,
+        ...(isTeacherPortal ? { role: "teacher" as const } : {}),
+        embedding: result.embedding,
+        liveness: result.liveness,
+      });
+      setFaceChallenge(null);
+      setAuthenticatedUser(res.user);
+      navigate(res.user.role === "teacher" ? "/teacher/dashboard" : returnTo, { replace: true });
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? Object.values(err.errors).flat()[0] || err.message
+          : err instanceof Error
+            ? err.message
+            : "Face verification failed. Please try again or use your password.";
+      setFaceServerError(msg);
+      setRequestError(msg);
+      setFaceChallenge(null);
+    } finally {
+      setFaceLoading(false);
     }
   };
 
@@ -163,7 +218,7 @@ export function AuthPage({ mode, portal = "student" }: { mode: "login" | "regist
           <label className="auth-field" htmlFor="password"><span>Password</span><div className={`input-wrap ${errors.password ? "invalid" : ""}`}><LockKeyhole aria-hidden="true" /><input id="password" value={values.password} onChange={(event) => updateValue("password", event.target.value)} type={passwordType} autoComplete={isRegister ? "new-password" : "current-password"} placeholder={isRegister ? "At least 8 characters" : "Your password"} maxLength={128} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.password && <small id="password-error" className="field-error">{errors.password}</small>}</label>
           {isRegister && <label className="auth-field" htmlFor="confirm-password"><span>Confirm password</span><div className={`input-wrap ${errors.confirm ? "invalid" : ""}`}><LockKeyhole aria-hidden="true" /><input id="confirm-password" value={values.confirm} onChange={(event) => updateValue("confirm", event.target.value)} type={passwordType} autoComplete="new-password" placeholder="Repeat password" aria-invalid={Boolean(errors.confirm)} aria-describedby={errors.confirm ? "confirm-error" : undefined} /><button type="button" aria-label={showPassword ? "Hide passwords" : "Show passwords"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.confirm && <small id="confirm-error" className="field-error">{errors.confirm}</small>}</label>}
           {!isRegister && <div className="login-options"><label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={event => setRememberMe(event.target.checked)} /><span>Remember me</span></label><Link className="forgot-password-button" to="/forgot-password">Forgot password?</Link></div>}
-          <button className="primary-button full-button" disabled={loading || passkeyLoading}>{loading ? (isRegister ? "Creating..." : "Signing in...") : isRegister ? "Create Account" : "Sign In"}{!loading && <ArrowRight aria-hidden="true" />}</button>
+          <button className="primary-button full-button" disabled={loading || faceLoading}>{loading ? (isRegister ? "Creating..." : "Signing in...") : isRegister ? "Create Account" : "Sign In"}{!loading && <ArrowRight aria-hidden="true" />}</button>
         </form>
         {!isRegister && (
           <>
@@ -171,22 +226,22 @@ export function AuthPage({ mode, portal = "student" }: { mode: "login" | "regist
             <button
               className="google-placeholder"
               type="button"
-              disabled={loading || googleLoading || passkeyLoading}
-              onClick={() => void continueWithPasskey()}
-              aria-label="Login with Face Login"
+              disabled={loading || googleLoading || faceLoading}
+              onClick={() => void startFaceLogin()}
+              aria-label="Login with Face Recognition"
             >
-              {passkeyLoading ? (
+              {faceLoading ? (
                 <Loader2 className="w-5 h-5 animate-spin text-violet-600" aria-hidden="true" />
               ) : (
                 <ScanFace className="w-5 h-5 text-violet-600" aria-hidden="true" />
               )}
-              <span>{passkeyLoading ? "Verifying Face Login..." : "Login with Face Login"}</span>
+              <span>{faceLoading ? "Preparing camera..." : "Login with Face Recognition"}</span>
               <span aria-hidden="true" />
             </button>
           </>
         )}
         {isRegister && <div className="auth-divider"><span>or</span></div>}
-        <button className="google-placeholder mt-2.5" type="button" disabled={loading || googleLoading || passkeyLoading} onClick={continueWithGoogle} aria-label="Continue with Google"><img src="/google-g-logo.svg" alt="" /><span>{googleLoading ? "Connecting..." : "Continue with Google"}</span><span aria-hidden="true" /></button>
+        <button className="google-placeholder mt-2.5" type="button" disabled={loading || googleLoading || faceLoading} onClick={continueWithGoogle} aria-label="Continue with Google"><img src="/google-g-logo.svg" alt="" /><span>{googleLoading ? "Connecting..." : "Continue with Google"}</span><span aria-hidden="true" /></button>
         <p className="auth-switch">{isRegister ? "Have an account?" : "New here?"} <Link to={switchTo}>{isRegister ? "Sign In" : "Create Account"}</Link></p>
         <p className="auth-switch">
           {isTeacherPortal
@@ -195,5 +250,18 @@ export function AuthPage({ mode, portal = "student" }: { mode: "login" | "regist
         </p>
       </section>
     </div>
+    {faceChallenge && (
+      <FaceCameraModal
+        title="Face Recognition Login"
+        subtitle={`Verifying identity for ${faceChallenge.email}`}
+        livenessSteps={faceChallenge.steps}
+        submitting={faceLoading}
+        serverError={faceServerError}
+        onComplete={handleFaceLoginCaptured}
+        onCancel={() => {
+          if (!faceLoading) setFaceChallenge(null);
+        }}
+      />
+    )}
   </main>;
 }

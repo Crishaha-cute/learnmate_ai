@@ -6,7 +6,7 @@ export interface AuthContextValue {
   isLoading: boolean;
   error: string;
   login: (input: LoginInput) => Promise<AuthUser>;
-  loginWithPasskey: (input?: { email?: string; role?: "student" | "teacher" }) => Promise<AuthUser>;
+  setAuthenticatedUser: (user: AuthUser) => void;
   register: (input: RegistrationInput) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
