@@ -40,6 +40,12 @@ export function LeaderboardPage() {
 
   return (
     <div className="page">
+      <div className="page-heading">
+        <div>
+          <h1>Leaderboards</h1>
+        </div>
+      </div>
+
       {error && (
         <section className="study-result mb-6" role="alert">
           <p className="form-error mt-0">{error}</p>
