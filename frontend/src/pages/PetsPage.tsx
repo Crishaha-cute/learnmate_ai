@@ -1,7 +1,6 @@
-import { ActionIcon } from "../components/ActionIcon";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Utensils, Gamepad2, Palette, Pencil, Heart, Sparkles, Flame, Star, Clock, ChevronRight, Trophy, Coins } from "lucide-react";
+import { Utensils, Gamepad2, Palette, Heart, Sparkles, Flame, Star, Clock, ChevronRight, Trophy, Coins, ShoppingBag } from "lucide-react";
 import { CoinBalance } from "../components/DailyTasks";
 import type { PetAnimation } from "../components/AnimatedPet";
 import { AnimatedPet } from "../components/AnimatedPet";
@@ -72,9 +71,6 @@ export function PetsPage() {
       <div><h1>My Pet</h1></div>
       <div className="dashboard-header-actions">
         <CoinBalance />
-        <Link className="secondary-button compact" to="/profile">
-          <ActionIcon icon={Pencil} label="Rename pet" />
-        </Link>
       </div>
     </div>
 
@@ -140,9 +136,14 @@ export function PetsPage() {
       </button>
       <button className="care-btn" onClick={() => setStyling(true)}>
         <span className="care-icon style"><Palette aria-hidden="true" /></span>
-        <strong>Style</strong>
-        <small>Cosmetics</small>
+        <strong>Themes</strong>
+        <small>Room style</small>
       </button>
+      <Link className="care-btn" to="/pets/shop">
+        <span className="care-icon style"><ShoppingBag aria-hidden="true" /></span>
+        <strong>Shop</strong>
+        <small>Accessories</small>
+      </Link>
     </section>
 
     {/* ══════════════════ STATS & INFO ══════════════════ */}

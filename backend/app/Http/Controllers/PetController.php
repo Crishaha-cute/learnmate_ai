@@ -73,7 +73,31 @@ class PetController extends Controller
 
     private function respond(?Pet $pet, int $status = 200): JsonResponse
     {
-        return response()->json(['pet' => $pet?->only(['id', 'species', 'name', 'level', 'xp', 'theme', 'accessory', 'created_at', 'updated_at'])], $status);
+        if (! $pet) {
+            return response()->json(['pet' => null], $status);
+        }
+
+        $equipped = $pet->equippedAccessories()
+            ->with('accessory')
+            ->get()
+            ->filter(fn ($eq) => $eq->accessory !== null)
+            ->sortBy(fn ($eq) => $eq->accessory->layer_order)
+            ->map(fn ($eq) => [
+                'id' => $eq->accessory->id,
+                'name' => $eq->accessory->name,
+                'category' => $eq->category,
+                'image_url' => $eq->accessory->image_url,
+                'rarity' => $eq->accessory->rarity,
+                'layer_order' => (int) $eq->accessory->layer_order,
+            ])
+            ->values();
+
+        return response()->json([
+            'pet' => [
+                ...$pet->only(['id', 'species', 'name', 'level', 'xp', 'theme', 'accessory', 'created_at', 'updated_at']),
+                'equipped_accessories' => $equipped,
+            ],
+        ], $status);
     }
 
     private function alreadyExists(): JsonResponse

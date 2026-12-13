@@ -1,9 +1,10 @@
 .animated-pet { display: inline-grid; place-items: center; flex: 0 0 auto; max-width: 100%; vertical-align: middle; }
-.animated-pet img { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 86%; transition: transform 180ms ease; }
-.animated-pet[data-action="idle"] img { animation: pet-breathe 3.8s ease-in-out infinite; }
-.animated-pet[data-action="happy"] img { animation: pet-cheer 600ms ease-in-out 2; }
-.animated-pet[data-action="studying"] img { animation: pet-read 3s ease-in-out infinite; }
-.animated-pet[data-action="play"] img { animation: pet-play 700ms ease-in-out 2; }
+.pet-layer-canvas { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.animated-pet img.pet-base-sprite { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 86%; transition: transform 180ms ease; }
+.animated-pet[data-action="idle"] .pet-layer-canvas { animation: pet-breathe 3.8s ease-in-out infinite; }
+.animated-pet[data-action="happy"] .pet-layer-canvas { animation: pet-cheer 600ms ease-in-out 2; }
+.animated-pet[data-action="studying"] .pet-layer-canvas { animation: pet-read 3s ease-in-out infinite; }
+.animated-pet[data-action="play"] .pet-layer-canvas { animation: pet-play 700ms ease-in-out 2; }
 @keyframes pet-breathe { 50% { transform: scale(1.015); } }
 @keyframes pet-cheer { 50% { transform: translateY(-3%) rotate(2deg); } }
 @keyframes pet-read { 50% { transform: rotate(-1deg); } }
@@ -13,4 +14,4 @@
 .pet-preview select { padding: .65rem; border: 1px solid var(--line); border-radius: .5rem; background: white; color: var(--ink); }
 .pet-preview-stage { display: grid; place-items: center; min-height: 220px; }
 .pet-preview .dialog-actions { flex-wrap: wrap; }
-@media (prefers-reduced-motion: reduce) { .animated-pet, .animated-pet img { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .animated-pet, .pet-layer-canvas, .animated-pet img { animation: none !important; transition: none !important; } }
