@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatedPet } from "../components/AnimatedPet";
+import { FaceLoginSettings } from "../components/FaceLoginSettings";
 import { Modal } from "../components/Modal";
 import { EmailVerificationNotice } from "./RecoveryPages";
 import { useAuth } from "../hooks/useAuth";
@@ -296,7 +297,10 @@ export function ProfilePage() {
         )}
       </section>
 
-      {/* 2. Notifications */}
+      {/* 2. Account Settings → Security → Face Login */}
+      <FaceLoginSettings />
+
+      {/* 3. Notifications */}
       <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
           <Bell className="w-4 h-4 text-violet-600 shrink-0" aria-hidden="true" />

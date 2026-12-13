@@ -5,6 +5,7 @@ use App\Http\Controllers\AiLearningController;
 use App\Http\Controllers\ClassroomMaterialController;
 use App\Http\Controllers\GeneratedQuizSessionController;
 use App\Http\Controllers\RewardController;
+use App\Http\Controllers\Auth\PasskeyController;
 use App\Http\Controllers\Auth\RecoveryController;
 use App\Http\Controllers\FlashcardController;
 use App\Http\Controllers\GlobalLeaderboardController;
@@ -25,7 +26,15 @@ use App\Http\Controllers\TeacherQuizController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+Route::post('/passkeys/login/options', [PasskeyController::class, 'loginOptions'])->middleware('throttle:20,1');
+Route::post('/passkeys/login/verify', [PasskeyController::class, 'loginVerify'])->middleware('throttle:15,1');
+
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/passkeys', [PasskeyController::class, 'index']);
+    Route::post('/passkeys/register/options', [PasskeyController::class, 'registerOptions'])->middleware('throttle:10,1');
+    Route::post('/passkeys/register/verify', [PasskeyController::class, 'registerVerify'])->middleware('throttle:10,1');
+    Route::patch('/passkeys/{id}', [PasskeyController::class, 'update'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::delete('/passkeys/{id}', [PasskeyController::class, 'destroy'])->whereNumber('id')->middleware('throttle:10,1');
     Route::post('/email/verification-notification', [RecoveryController::class, 'resend'])->middleware('throttle:3,1');
     Route::get('/email/verify/{id}/{hash}', [RecoveryController::class, 'verify'])->middleware('signed:relative')->name('verification.verify');
     Route::post('/ai/quizzes', [AiLearningController::class, 'quiz'])->middleware('throttle:5,1');

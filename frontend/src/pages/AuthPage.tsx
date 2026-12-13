@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, LockKeyhole, Mail, ScanFace, UserRound } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatedDragon } from "../components/mascot/AnimatedDragon";
@@ -29,7 +29,7 @@ const oauthErrorMessages: Record<string, string> = {
 export function AuthPage({ mode, portal = "student" }: { mode: "login" | "register"; portal?: "student" | "teacher" }) {
   const isRegister = mode === "register";
   const isTeacherPortal = portal === "teacher";
-  const { user, register, login, isAuthenticated, isLoading, error: authError } = useAuth();
+  const { user, register, login, loginWithPasskey, isAuthenticated, isLoading, error: authError } = useAuth();
   const { profile, isPetLoading, petLoadError } = useDemo();
   const submitting = useRef(false);
   const [requestError, setRequestError] = useState("");
@@ -40,6 +40,7 @@ export function AuthPage({ mode, portal = "student" }: { mode: "login" | "regist
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [values, setValues] = useState<AuthValues>({ fullName: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<AuthErrors>({});
@@ -105,11 +106,33 @@ export function AuthPage({ mode, portal = "student" }: { mode: "login" | "regist
   const oauthError = params.get("oauth_error") ?? "";
   const displayedError = requestError || authError || (oauthError ? oauthErrorMessages[oauthError] ?? oauthErrorMessages.failed : "");
   const continueWithGoogle = () => {
-    if (loading || googleLoading) return;
+    if (loading || googleLoading || passkeyLoading) return;
     setGoogleLoading(true);
     setRequestError("");
     const query = isTeacherPortal ? "?role=teacher" : "";
     window.location.assign(`${apiUrl}/auth/google/redirect${query}`);
+  };
+
+  const continueWithPasskey = async () => {
+    if (loading || googleLoading || passkeyLoading) return;
+    setPasskeyLoading(true);
+    setRequestError("");
+    try {
+      const signedIn = await loginWithPasskey({
+        ...(values.email.trim() ? { email: values.email.trim() } : {}),
+        ...(isTeacherPortal ? { role: "teacher" as const } : {}),
+      });
+      navigate(signedIn.role === "teacher" ? "/teacher/dashboard" : returnTo, { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const firstField = Object.values(err.errors).flat()[0];
+        setRequestError(firstField || err.message);
+      } else {
+        setRequestError(err instanceof Error ? err.message : "Could not sign in with Face Login.");
+      }
+    } finally {
+      setPasskeyLoading(false);
+    }
   };
 
   if (isLoading) return <AuthStatus />;
@@ -140,10 +163,30 @@ export function AuthPage({ mode, portal = "student" }: { mode: "login" | "regist
           <label className="auth-field" htmlFor="password"><span>Password</span><div className={`input-wrap ${errors.password ? "invalid" : ""}`}><LockKeyhole aria-hidden="true" /><input id="password" value={values.password} onChange={(event) => updateValue("password", event.target.value)} type={passwordType} autoComplete={isRegister ? "new-password" : "current-password"} placeholder={isRegister ? "At least 8 characters" : "Your password"} maxLength={128} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.password && <small id="password-error" className="field-error">{errors.password}</small>}</label>
           {isRegister && <label className="auth-field" htmlFor="confirm-password"><span>Confirm password</span><div className={`input-wrap ${errors.confirm ? "invalid" : ""}`}><LockKeyhole aria-hidden="true" /><input id="confirm-password" value={values.confirm} onChange={(event) => updateValue("confirm", event.target.value)} type={passwordType} autoComplete="new-password" placeholder="Repeat password" aria-invalid={Boolean(errors.confirm)} aria-describedby={errors.confirm ? "confirm-error" : undefined} /><button type="button" aria-label={showPassword ? "Hide passwords" : "Show passwords"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.confirm && <small id="confirm-error" className="field-error">{errors.confirm}</small>}</label>}
           {!isRegister && <div className="login-options"><label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={event => setRememberMe(event.target.checked)} /><span>Remember me</span></label><Link className="forgot-password-button" to="/forgot-password">Forgot password?</Link></div>}
-          <button className="primary-button full-button" disabled={loading}>{loading ? (isRegister ? "Creating..." : "Signing in...") : isRegister ? "Create Account" : "Sign In"}{!loading && <ArrowRight aria-hidden="true" />}</button>
+          <button className="primary-button full-button" disabled={loading || passkeyLoading}>{loading ? (isRegister ? "Creating..." : "Signing in...") : isRegister ? "Create Account" : "Sign In"}{!loading && <ArrowRight aria-hidden="true" />}</button>
         </form>
-        <div className="auth-divider"><span>or</span></div>
-        <button className="google-placeholder" type="button" disabled={loading || googleLoading} onClick={continueWithGoogle} aria-label="Continue with Google"><img src="/google-g-logo.svg" alt="" /><span>{googleLoading ? "Connecting..." : "Continue with Google"}</span><span aria-hidden="true" /></button>
+        {!isRegister && (
+          <>
+            <div className="auth-divider"><span>OR</span></div>
+            <button
+              className="google-placeholder"
+              type="button"
+              disabled={loading || googleLoading || passkeyLoading}
+              onClick={() => void continueWithPasskey()}
+              aria-label="Login with Face Login"
+            >
+              {passkeyLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin text-violet-600" aria-hidden="true" />
+              ) : (
+                <ScanFace className="w-5 h-5 text-violet-600" aria-hidden="true" />
+              )}
+              <span>{passkeyLoading ? "Verifying Face Login..." : "Login with Face Login"}</span>
+              <span aria-hidden="true" />
+            </button>
+          </>
+        )}
+        {isRegister && <div className="auth-divider"><span>or</span></div>}
+        <button className="google-placeholder mt-2.5" type="button" disabled={loading || googleLoading || passkeyLoading} onClick={continueWithGoogle} aria-label="Continue with Google"><img src="/google-g-logo.svg" alt="" /><span>{googleLoading ? "Connecting..." : "Continue with Google"}</span><span aria-hidden="true" /></button>
         <p className="auth-switch">{isRegister ? "Have an account?" : "New here?"} <Link to={switchTo}>{isRegister ? "Sign In" : "Create Account"}</Link></p>
         <p className="auth-switch">
           {isTeacherPortal

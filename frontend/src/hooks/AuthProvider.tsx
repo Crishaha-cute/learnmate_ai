@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AuthContext } from "./AuthContext";
 import type { AuthUser, LoginInput, RegistrationInput } from "../types/auth";
 import { ApiError, initializeCsrf, request } from "../services/api";
+import { authenticateWithPasskey } from "../services/passkeys";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -35,6 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await request<{ user: AuthUser }>("/login", { method: "POST", body: JSON.stringify(input) });
     setError(""); setUser(result.user); return result.user;
   };
+  const loginWithPasskey = async (input?: { email?: string; role?: "student" | "teacher" }) => {
+    const authedUser = await authenticateWithPasskey(input);
+    setError(""); setUser(authedUser); return authedUser;
+  };
   const register = async (input: RegistrationInput) => {
     await initializeCsrf();
     const result = await request<{ user: AuthUser }>("/register", { method: "POST", body: JSON.stringify(input) });
@@ -48,5 +53,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateName = async (name: string) => {
     setUser(await request<AuthUser>("/api/user", { method: "PATCH", body: JSON.stringify({ name: name.trim() }) }));
   };
-  return <AuthContext.Provider value={{ user, isAuthenticated: user !== null, isLoading, error, login, register, logout, refreshUser, updateName }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, isAuthenticated: user !== null, isLoading, error, login, loginWithPasskey, register, logout, refreshUser, updateName }}>{children}</AuthContext.Provider>;
 }

@@ -42,6 +42,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(UserPetAccessory::class);
     }
 
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(Passkey::class);
+    }
+
     public function classrooms(): HasMany
     {
         return $this->hasMany(Classroom::class, 'teacher_id');

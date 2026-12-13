@@ -11,6 +11,7 @@
         "laravel/sanctum": "^4.3",
         "laravel/socialite": "*",
         "laravel/tinker": "^3.0",
+        "lbuchs/webauthn": "*",
         "phpoffice/phppresentation": "*",
         "phpoffice/phpword": "*",
         "smalot/pdfparser": "^2.13"
