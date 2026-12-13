@@ -18,7 +18,8 @@ const actions = [
   { to: "/quizzes", label: "Create quiz", icon: Brain, color: "purple" },
   { to: "/documents", label: "Documents", icon: FileUp, color: "blue" },
   { to: "/flashcards", label: "Flashcards", icon: Layers3, color: "amber" },
-  { to: "/tutor", label: "Assistant", icon: Bot, color: "green" },
+  { to: "/tutor", label: "Assistant", icon: Bot, color: "green", visibility: "desktop" as const },
+  { to: "/leaderboard", label: "Leaderboard", icon: Trophy, color: "gold", visibility: "mobile" as const },
 ];
 
 /* Mini week heatmap — last 7 days of activity */
@@ -103,9 +104,13 @@ export function DashboardPage() {
             <h2>Quick actions</h2>
           </div>
           <div className="quick-grid">
-            {actions.map(({ to, label, icon: Icon, color }) => (
-              <Link key={to} to={to} className={`quick-action-${color}`}>
-                <span><Icon /></span>
+            {actions.map(({ to, label, icon: Icon, color, visibility }) => (
+              <Link
+                key={to}
+                to={to}
+                className={`quick-action-${color}${visibility ? ` quick-action-${visibility}` : ""}`}
+              >
+                <span><Icon aria-hidden="true" /></span>
                 {label}
               </Link>
             ))}
