@@ -84,10 +84,11 @@ export function QuizzesPage() {
   };
   const clearSource = () => { setSource(null); setError(""); setParams({}, { replace: true }); remember(null, format); setStatus("Document selection cleared. Your uploaded file is still saved."); };
   const selectedFormat = formats.length ? { title: quizFormats.filter(item => formats.includes(item.id)).map(item => item.title).join(", ") } : null;
-  const generate = async () => {
-    if (!source || generating || !formats.length) return;
+  const generate = async (overrideCount?: number) => {
+    const count = overrideCount ?? Number(itemCount);
+    if (!source || generating || !formats.length || !Number.isInteger(count) || count < formats.length || count > 30) return;
     setGenerating(true); setError("");
-    try { const response = await generateQuiz(source.id, formats, difficulty, Number(itemCount)); navigate(`/quiz/${response.data.session_id}`); }
+    try { const response = await generateQuiz(source.id, formats, difficulty, count); navigate(`/quiz/${response.data.session_id}`); }
     catch (err) { const message = aiError(err); setError(message); setGenerationToast(message); } finally { setGenerating(false); }
   };
   return <div className="page quiz-page">{generationToast && <Toast message={generationToast} onClose={() => setGenerationToast("")} />}
@@ -114,7 +115,7 @@ export function QuizzesPage() {
     </div>
     <p className="sr-only" role="status" aria-live="polite">{status}</p>
     <QuizHistory />
-    {setupStep && source && <Modal key={setupStep} title={setupStep === "type" ? "Quiz type" : "Quiz settings"} onClose={() => setSetupStep(null)}>
+    {setupStep && source && <Modal key={setupStep} title={setupStep === "type" ? "Quiz type" : "Generate quiz"} onClose={() => { if (!generating) setSetupStep(null); }}>
       <div className="quiz-setup-dialog">
         <p className="quiz-setup-step">STEP {setupStep === "type" ? "1" : "2"} OF 2</p>
         <p className="quiz-setup-source">{source.title}</p>
@@ -132,12 +133,14 @@ export function QuizzesPage() {
           event.preventDefault();
           const count = Number(itemCount);
           if (!format || !Number.isInteger(count) || count < formats.length || count > 30) return;
-          const saved = remember(source.id, format); setItemCount(String(count)); setSetupStep(null); setStatus(saved ? "Quiz setup saved." : "Quiz setup is ready for this visit, but could not be remembered.");
+          remember(source.id, format); setItemCount(String(count));
+          void generate(count);
         }}>
           <p>{selectedFormat?.title}</p>
-          <fieldset className="quiz-difficulty-options"><legend>Difficulty</legend>{(["easy", "medium", "hard"] as const).map(level => <label key={level} className={difficulty === level ? "is-selected" : ""}><input type="radio" name="quiz-difficulty" value={level} checked={difficulty === level} onChange={() => setDifficulty(level)} /><span>{level}</span></label>)}</fieldset>
-          <label>Questions<input type="number" required min={Math.max(1, formats.length)} max={30} step={1} value={itemCount} onChange={event => setItemCount(event.target.value)} aria-describedby="quiz-item-count-hint" /><small id="quiz-item-count-hint">Up to 30; at least one per type.</small></label>
-          <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setSetupStep("type")}><ChevronLeft aria-hidden="true" />Back</button><button className="primary-button" type="submit">Save<Check aria-hidden="true" /></button></div>
+          <fieldset className="quiz-difficulty-options"><legend>Difficulty</legend>{(["easy", "medium", "hard"] as const).map(level => <label key={level} className={difficulty === level ? "is-selected" : ""}><input type="radio" name="quiz-difficulty" value={level} checked={difficulty === level} disabled={generating} onChange={() => setDifficulty(level)} /><span>{level}</span></label>)}</fieldset>
+          <label>Questions<input type="number" required min={Math.max(1, formats.length)} max={30} step={1} value={itemCount} disabled={generating} onChange={event => setItemCount(event.target.value)} aria-describedby="quiz-item-count-hint" /><small id="quiz-item-count-hint">Up to 30; at least one per type.</small></label>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <div className="dialog-actions"><button type="button" className="secondary-button" disabled={generating} onClick={() => setSetupStep("type")}><ChevronLeft aria-hidden="true" />Back</button><button className="primary-button" type="submit" disabled={generating}><Sparkles aria-hidden="true" />{generating ? "Generating…" : "Generate quiz"}</button></div>
         </form>}
       </div>
     </Modal>}
