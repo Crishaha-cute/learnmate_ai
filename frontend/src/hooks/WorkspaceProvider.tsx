@@ -33,6 +33,7 @@ export function WorkspaceProvider({ email, children }: { email: string; children
   const [rewards, setRewards] = useState<RewardData | null>(null);
   const [rewardsError, setRewardsError] = useState("");
   const rewardSequence = useRef(0);
+  const reminderSentDay = useRef("");
   const refreshRewards = useCallback(async () => {
     const sequence = ++rewardSequence.current;
     try { const response = await getRewards(); if (sequence === rewardSequence.current) { setRewards(response.data); setRewardsError(""); } }
@@ -46,6 +47,39 @@ export function WorkspaceProvider({ email, children }: { email: string; children
     const sequence = rewardSequence;
     return () => { window.clearTimeout(timer); sequence.current++; window.removeEventListener("learnmate:activity-updated", changed); document.removeEventListener("visibilitychange", visible); };
   }, [refreshRewards, day]);
+  useEffect(() => {
+    if (!workspace.reminders || !rewards || !("Notification" in window) || Notification.permission !== "granted") return;
+
+    let timer: number;
+    let active = true;
+    const scheduleReminder = () => {
+      const now = new Date();
+      const reminderAt = new Date(now);
+      reminderAt.setHours(19, 0, 0, 0);
+      if (reminderAt <= now) reminderAt.setDate(reminderAt.getDate() + 1);
+
+      timer = window.setTimeout(() => {
+        if (!active) return;
+        const today = localDateKey();
+        const remainingTasks = rewards.tasks.filter(task => !task.completed).length;
+        if (remainingTasks > 0 && reminderSentDay.current !== today) {
+          reminderSentDay.current = today;
+          const notification = new Notification("Daily study reminder", {
+            body: `You have ${remainingTasks} daily task${remainingTasks === 1 ? "" : "s"} left. Open LearnMate to keep your study streak going.`,
+            icon: "/favicon.svg",
+          });
+          notification.onclick = () => window.focus();
+        }
+        scheduleReminder();
+      }, reminderAt.getTime() - now.getTime());
+    };
+
+    scheduleReminder();
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [rewards, workspace.reminders]);
   const refreshCalendar = useCallback(async () => {
     calendarRequest.current?.abort();
     const controller = new AbortController();

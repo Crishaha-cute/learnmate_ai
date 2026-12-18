@@ -53,6 +53,30 @@ export function ProfilePage() {
     setEditing(true);
   };
 
+  const changeTaskReminders = async (enabled: boolean) => {
+    if (enabled) {
+      if (!("Notification" in window)) {
+        toast.error("Browser notifications are not supported.");
+        return;
+      }
+      try {
+        if (await Notification.requestPermission() !== "granted") {
+          toast.error("Allow browser notifications to enable task reminders.");
+          return;
+        }
+      } catch {
+        toast.error("Could not enable browser notifications.");
+        return;
+      }
+    }
+
+    if (!update((current) => ({ ...current, reminders: enabled }))) {
+      toast.error("Could not save your task reminder setting.");
+      return;
+    }
+    toast.success(enabled ? "Daily reminders set for 7:00 PM while LearnMate is open." : "Task reminders turned off.");
+  };
+
   const cancelEditing = () => {
     setFullName(profile.fullName);
     setPetName(profile.petName);
@@ -311,18 +335,14 @@ export function ProfilePage() {
           <div className="min-w-0">
             <div className="text-sm font-semibold text-slate-900">Task reminders</div>
             <div className="text-xs text-slate-500 mt-0.5">
-              Show daily task reminders to help maintain your study streak.
+              Send one browser reminder at 7:00 PM if daily tasks are unfinished. LearnMate must be open.
             </div>
           </div>
           <input
             type="checkbox"
             className="mt-1 w-4 h-4 accent-violet-600 shrink-0"
             checked={workspace.reminders}
-            onChange={(event) => {
-              const checked = event.target.checked;
-              update((current) => ({ ...current, reminders: checked }));
-              toast.success(checked ? "Task reminders enabled." : "Task reminders turned off.");
-            }}
+            onChange={(event) => void changeTaskReminders(event.target.checked)}
           />
         </label>
 
